@@ -189,6 +189,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             body = await request.json()
         except Exception:
             body = {}
+        if isinstance(body, dict) and body.get("list_models"):
+            import httpx as _httpx
+            r = _httpx.get(
+                "https://api.groq.com/openai/v1/models",
+                headers={"Authorization": f"Bearer {os.environ.get('GROQ_API_KEY', '')}"},
+                timeout=30.0,
+            )
+            ids = []
+            try:
+                ids = [m.get("id") for m in r.json().get("data", [])]
+            except Exception:
+                pass
+            return JSONResponse({"status": r.status_code, "models": ids})
         mode = (body or {}).get("mode", "both") if isinstance(body, dict) else "both"
         modes = ["vulnerable", "hardened"] if mode == "both" else [mode]
 
