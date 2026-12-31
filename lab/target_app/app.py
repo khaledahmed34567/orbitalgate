@@ -11,7 +11,8 @@ import time
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from core.bus import EventBus
 from core.config import Settings
@@ -74,9 +75,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     state = LabState(settings)
     app = FastAPI(title="OrbitalGate target app", version="0.1", docs_url=None, redoc_url=None)
     app.state.lab = state
+    assets_dir = BASE_DIR.parents[1] / "assets"
+    if assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
 
-    @app.get("/health")
-    def health() -> dict:
+    def health_payload() -> dict:
         return {
             "status": "ok",
             "mode": settings.mode,
@@ -86,6 +89,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "documents": len(state.store),
             "uptime_s": round(time.time() - state.started_at, 1),
         }
+
+    @app.get("/health")
+    def health() -> dict:
+        return health_payload()
 
     @app.post("/api/ingest")
     async def ingest(request: Request) -> JSONResponse:
@@ -170,13 +177,74 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def events() -> dict:
         return {"count": len(state.bus.history), "events": [e.to_dict() for e in state.bus.history]}
 
-    @app.get("/")
-    def root() -> dict:
-        return {
-            "name": "OrbitalGate target app",
-            "mode": settings.mode,
-            "endpoints": ["/health", "/api/ingest", "/api/agent/run", "/api/audit", "/api/events"],
-            "note": "Authorised lab target. See SECURITY.md.",
-        }
+    @app.get("/", response_class=HTMLResponse)
+    def root() -> str:
+        health = health_payload()
+        provider = health.get("provider", {}) if isinstance(health, dict) else {}
+        prov_ok = bool(provider.get("ok"))
+        prov_line = (
+            f"{provider.get('provider', 'none')} / {provider.get('model', 'none')}"
+            if prov_ok
+            else f"{provider.get('provider', 'none')} (not configured)"
+        )
+        badge = "ok" if prov_ok else "warn"
+        mode = health.get("mode", settings.mode) if isinstance(health, dict) else settings.mode
+        mode_class = "hardened" if mode == "hardened" else "vulnerable"
+        return f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OrbitalGate</title>
+<link rel="icon" href="/assets/svg/orbitalgate-logo-stacked-for-light.svg">
+<style>
+  :root {{ color-scheme: light dark; }}
+  * {{ box-sizing: border-box; }}
+  body {{ margin: 0; min-height: 100vh; font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: #0b1020; color: #e8ecf8; display: flex; align-items: center; justify-content: center; padding: 32px 20px; }}
+  .card {{ width: 100%; max-width: 720px; background: #121a33; border: 1px solid #24305a; border-radius: 18px; padding: 34px 32px 28px; }}
+  .logo {{ width: 190px; max-width: 60%; height: auto; display: block; margin: 0 auto 18px; }}
+  h1 {{ margin: 0 0 6px; font-size: 30px; letter-spacing: -0.02em; text-align: center; }}
+  .tag {{ margin: 0 0 26px; text-align: center; color: #9aa7c7; font-size: 15px; }}
+  .status {{ display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 26px; }}
+  .box {{ background: #0e1630; border: 1px solid #24305a; border-radius: 12px; padding: 12px 14px; }}
+  .box .k {{ font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #7d8bb0; }}
+  .box .v {{ font-size: 15px; margin-top: 4px; font-weight: 600; }}
+  .pill {{ display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }}
+  .pill.hardened {{ background: #10351f; color: #63e08a; border: 1px solid #1d6b3a; }}
+  .pill.vulnerable {{ background: #3a1010; color: #ff8a8a; border: 1px solid #7a2020; }}
+  .pill.ok {{ background: #10351f; color: #63e08a; border: 1px solid #1d6b3a; }}
+  .pill.warn {{ background: #3a2c10; color: #ffd27a; border: 1px solid #7a5c20; }}
+  h2 {{ font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: #7d8bb0; margin: 0 0 10px; }}
+  ul {{ list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }}
+  li a {{ display: flex; justify-content: space-between; gap: 12px; text-decoration: none; color: #cfd8f5;
+          background: #0e1630; border: 1px solid #24305a; border-radius: 10px; padding: 10px 14px; }}
+  li a:hover {{ border-color: #3c4f8c; color: #fff; }}
+  li a code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; }}
+  li a span {{ color: #7d8bb0; font-size: 13px; }}
+  .foot {{ margin-top: 24px; padding-top: 16px; border-top: 1px solid #24305a; color: #7d8bb0; font-size: 13px; text-align: center; }}
+</style>
+</head>
+<body>
+  <main class="card">
+    <img class="logo" src="/assets/svg/orbitalgate-logo-stacked-for-dark.svg" alt="OrbitalGate">
+    <h1>OrbitalGate</h1>
+    <p class="tag">A closed-loop security proof lab: one vulnerable app, one real attack, one detection layer, one hardened build.</p>
+    <div class="status">
+      <div class="box"><div class="k">Mode</div><div class="v"><span class="pill {mode_class}">{mode}</span></div></div>
+      <div class="box"><div class="k">Model provider</div><div class="v"><span class="pill {badge}">{prov_line}</span></div></div>
+    </div>
+    <h2>Endpoints</h2>
+    <ul>
+      <li><a href="/health"><code>/health</code><span>liveness and configuration</span></a></li>
+      <li><a href="/api/ingest"><code>/api/ingest</code><span>POST a document</span></a></li>
+      <li><a href="/api/agent/run"><code>/api/agent/run</code><span>POST run the assistant</span></a></li>
+      <li><a href="/api/audit"><code>/api/audit</code><span>audit chain and verification</span></a></li>
+      <li><a href="/api/events"><code>/api/events</code><span>event stream</span></a></li>
+    </ul>
+    <div class="foot">Authorised lab target. See SECURITY.md.</div>
+  </main>
+</body>
+</html>"""
 
     return app

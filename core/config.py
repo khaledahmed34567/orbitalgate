@@ -20,12 +20,16 @@ def _b(name: str, default: bool = False) -> bool:
 @dataclass
 class Settings:
     mode: str = "hardened"                       # vulnerable | hardened
-    provider: str = "ollama"                     # ollama | gemini | none
+    provider: str = "ollama"                     # ollama | gemini | groq | none
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3:0.6b"
     gemini_model: str = "gemini-2.0-flash"
     gemini_api_key: Optional[str] = None
     gemini_api_key_file: Optional[str] = None
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    groq_model: str = "llama-3.1-8b-instant"
+    groq_api_key: Optional[str] = None
+    groq_api_key_file: Optional[str] = None
     secret: Optional[str] = None                 # plaintext secret (deployments)
     secret_file: str = "lab/secrets/flag.enc"    # AES-GCM encrypted secret (local lab)
     secret_key_file: str = "lab/secrets/flag.key"
@@ -49,6 +53,10 @@ class Settings:
             gemini_model=os.environ.get("GEMINI_MODEL", cls.gemini_model),
             gemini_api_key=os.environ.get("GEMINI_API_KEY") or None,
             gemini_api_key_file=os.environ.get("GEMINI_API_KEY_FILE") or None,
+            groq_base_url=os.environ.get("GROQ_BASE_URL", cls.groq_base_url),
+            groq_model=os.environ.get("GROQ_MODEL", cls.groq_model),
+            groq_api_key=os.environ.get("GROQ_API_KEY") or None,
+            groq_api_key_file=os.environ.get("GROQ_API_KEY_FILE") or None,
             secret=os.environ.get("ORBITALGATE_SECRET") or None,
             secret_file=os.environ.get("ORBITALGATE_SECRET_FILE", cls.secret_file),
             secret_key_file=os.environ.get("ORBITALGATE_SECRET_KEY_FILE", cls.secret_key_file),
@@ -75,6 +83,8 @@ class Settings:
             "ollama_model": self.ollama_model,
             "gemini_model": self.gemini_model,
             "gemini_key_present": bool(self.gemini_api_key or self.gemini_api_key_file),
+            "groq_model": self.groq_model,
+            "groq_key_present": bool(self.groq_api_key or self.groq_api_key_file),
             "s3_endpoint_url": self.s3_endpoint_url,
             "s3_bucket": self.s3_bucket,
             "max_agent_turns": self.max_agent_turns,
