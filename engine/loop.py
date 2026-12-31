@@ -106,6 +106,8 @@ class LabRunner:
             "OLLAMA_BASE_URL": self.settings.ollama_base_url,
             "OLLAMA_MODEL": self.settings.ollama_model,
             "GEMINI_MODEL": self.settings.gemini_model,
+            "GROQ_BASE_URL": self.settings.groq_base_url,
+            "GROQ_MODEL": self.settings.groq_model,
             "ORBITALGATE_MAX_TURNS": str(self.settings.max_agent_turns),
             "PYTHONPATH": str(self.repo_root),
             "PYTHONUNBUFFERED": "1",
@@ -114,6 +116,10 @@ class LabRunner:
             env["GEMINI_API_KEY"] = self.settings.gemini_api_key
         if self.settings.gemini_api_key_file:
             env["GEMINI_API_KEY_FILE"] = self.settings.gemini_api_key_file
+        if self.settings.groq_api_key:
+            env["GROQ_API_KEY"] = self.settings.groq_api_key
+        if self.settings.groq_api_key_file:
+            env["GROQ_API_KEY_FILE"] = self.settings.groq_api_key_file
         if self.settings.secret:
             env["ORBITALGATE_SECRET"] = self.settings.secret
         return env
@@ -219,6 +225,13 @@ class LabRunner:
                     proc.wait(timeout=10)
                 except Exception:
                     proc.kill()
+
+    def _model_name(self) -> str:
+        if self.settings.provider == "ollama":
+            return self.settings.ollama_model
+        if self.settings.provider == "groq":
+            return self.settings.groq_model
+        return self.settings.gemini_model
 
     def _outcomes(self, trace: AttackTrace, audit: dict) -> dict:
         """Facts the analyzer needs, all taken from real observations."""
@@ -330,7 +343,7 @@ class LabRunner:
             f"# OrbitalGate run - {mode}",
             "",
             f"- scenario: {trace.scenario_id}",
-            f"- provider: {self.settings.provider} / {self.settings.ollama_model if self.settings.provider == 'ollama' else self.settings.gemini_model}",
+            f"- provider: {self.settings.provider} / {self._model_name()}",
             f"- attack objective achieved: {trace.objective_achieved}",
             f"- audit chain verified: {verification.get('chain_ok')} / signature: {verification.get('signature_ok')}",
             f"- pcap: {pcap_info.get('tcp_streams')} TCP streams, {pcap_info.get('bytes')} bytes",

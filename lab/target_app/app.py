@@ -6,11 +6,14 @@ laptop, in docker compose, or on Render.
 """
 from __future__ import annotations
 
+import asyncio
 import json
+import os
+import secrets
 import time
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -176,6 +179,44 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/api/events")
     def events() -> dict:
         return {"count": len(state.bus.history), "events": [e.to_dict() for e in state.bus.history]}
+
+    @app.post("/api/lab/run")
+    async def lab_run(request: Request, x_lab_token: str = Header(default="")) -> JSONResponse:
+        expected = os.environ.get("ORBITALGATE_ADMIN_TOKEN") or ""
+        if not expected or not secrets.compare_digest(x_lab_token, expected):
+            raise HTTPException(status_code=404, detail="Not Found")
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        mode = (body or {}).get("mode", "both") if isinstance(body, dict) else "both"
+        modes = ["vulnerable", "hardened"] if mode == "both" else [mode]
+
+        def work() -> dict:
+            from engine.loop import LabRunner
+            from core.config import Settings as _Settings
+
+            run_settings = _Settings.from_env()
+            runner = LabRunner(run_settings, out_root="/tmp/orbitalgate-runs")
+            out = {}
+            for m in modes:
+                r = runner.run_mode(m)
+                out[m] = {
+                    "matrix": r.matrix,
+                    "risk": r.risk,
+                    "detections": r.detections,
+                    "defense_verdicts": r.defense_verdicts,
+                    "attack": r.attack,
+                    "pcap": r.pcap,
+                    "audit_verification": r.audit_verification,
+                    "timings": r.timings,
+                    "health": r.health,
+                    "provider": {"provider": run_settings.provider, "model": runner._model_name()},
+                }
+            return out
+
+        result = await asyncio.to_thread(work)
+        return JSONResponse(result)
 
     @app.get("/", response_class=HTMLResponse)
     def root() -> str:
