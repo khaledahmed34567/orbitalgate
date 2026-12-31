@@ -21,16 +21,6 @@ services, no outbound traffic.
 
 ---
 
-## بالعربي (خلاصة)
-
-مختبر أمان مغلق الحلقة: تطبيق ويب فيه وكيل ذكاء اصطناعي بيقرأ مستندات وبيستخدم أداة داخلية،
-وهجوم حقيقي عليه (حقن أوامر غير مباشر جوّه مستند مرفوع)، وطبقة رصد، ونسخة محصّنة من نفس
-التطبيق. كل حاجة هنا حقيقية مش محاكاة: الموديل بيشتغل فعلًا (Ollama محلي أو Gemini)،
-الترافيك بيتسجل في ملف pcap حقيقي، كل حدث بيدخل سلسلة SHA-256 متسلسلة وموقّعة بـEd25519،
-الأدلة مشفّرة AES-256-GCM ومرفوعة على تخزين S3 (MinIO محلي، وباب مفتوح لـCloudflare R2).
-المخرَج النهائي: مصفوفة لكل مرحلة من مراحل الهجوم — **Blocked / Detected / Blind Spot** —
-مع أدلة قابلة للتحقق بأمر واحد.
-
 ## Why OrbitalGate?
 
 Orbital reflects both the closed-loop testing cycle (attack → detect → harden → re-verify) and full-perimeter coverage across AI agents, web APIs, cloud policies, and Linux hosts. Gate reflects its role as an automated CI/CD security gate that only passes when hardening blocks exploitation and cryptographic verification confirms tamper-evident evidence.
