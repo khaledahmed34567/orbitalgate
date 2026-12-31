@@ -40,6 +40,7 @@ class Settings:
     s3_secret_key: Optional[str] = None
     s3_region: str = "us-east-1"
     max_agent_turns: int = 3
+    admin_token: Optional[str] = None
     audit_limit: int = 2000
     extra: dict = field(default_factory=dict)
 
@@ -67,6 +68,7 @@ class Settings:
             s3_secret_key=os.environ.get("S3_SECRET_KEY") or None,
             s3_region=os.environ.get("S3_REGION", cls.s3_region),
             max_agent_turns=int(os.environ.get("ORBITALGATE_MAX_TURNS", "3")),
+            admin_token=os.environ.get("ORBITALGATE_ADMIN_TOKEN") or None,
         )
         for k, v in overrides.items():
             setattr(s, k, v)
@@ -88,4 +90,5 @@ class Settings:
             "s3_endpoint_url": self.s3_endpoint_url,
             "s3_bucket": self.s3_bucket,
             "max_agent_turns": self.max_agent_turns,
+            "admin_token_set": bool(self.admin_token),
         }
