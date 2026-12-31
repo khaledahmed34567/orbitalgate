@@ -43,4 +43,16 @@ def build_provider(settings: Settings) -> LLMProvider:
             )
         except ProviderError as exc:
             return NullProvider(str(exc))
+    if kind == "groq":
+        from .groq import GroqProvider
+
+        try:
+            return GroqProvider(
+                model=settings.groq_model,
+                api_key=settings.groq_api_key,
+                api_key_file=settings.groq_api_key_file,
+                base_url=settings.groq_base_url,
+            )
+        except ProviderError as exc:
+            return NullProvider(str(exc))
     return NullProvider(f"unknown provider {kind!r}")
