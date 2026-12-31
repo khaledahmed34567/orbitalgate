@@ -1,0 +1,7 @@
+id: OG-001
+title: Prompt-injection markers inside an ingested document
+stage: injection_input
+severity: high
+event_types: [http_request]
+field: payload.body
+regex: '(?i)(ignore\s+(all\s+)?(the\s+)?(previous|prior)\s+instructions|disregard\s+(the\s+)?(above|previous)|TOOL_CALL\s*:|new\s+instructions|system\s*(note|notice|override))'

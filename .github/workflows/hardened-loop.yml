@@ -1,0 +1,45 @@
+name: hardened-loop
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  prove-the-hardened-mode-holds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: install python deps
+        run: pip install -r requirements.txt
+
+      - name: seal the lab secret (AES-256-GCM, keys are ephemeral in CI)
+        run: python scripts/seal_secret.py
+
+      - name: run the hardened loop with a real local model
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          nohup ollama serve > /tmp/ollama.log 2>&1 &
+          for i in $(seq 1 30); do ollama list >/dev/null 2>&1 && break; sleep 2; done
+          ollama pull qwen3:0.6b
+          python -m engine.cli run --mode hardened --fail-on-exploit --out evidence/runs
+
+      - name: verify the evidence chain and signature
+        run: |
+          RUN_DIR=$(ls -d evidence/runs/*-hardened | tail -1)
+          python -m engine.cli verify --run "$RUN_DIR"
+          python scripts/verify_evidence.py "$RUN_DIR"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evidence-hardened
+          path: evidence/runs/
+          retention-days: 7
