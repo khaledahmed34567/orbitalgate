@@ -247,6 +247,20 @@ code.
 * More model providers behind the same interface.
 * Per-stage timing and cost, so a run can be compared across models.
 
+## v0.1 status (what was actually executed)
+
+Built and run on one Linux box (2 vCPU, 2 GB RAM, no Docker daemon):
+
+* **Executed for real:** both modes end to end with `qwen3:0.6b` on Ollama, the pcap
+  capture, the app's audit chain and its Ed25519 signature, the run ledger, the manifest,
+  the AES-256-GCM bundle, and the verification of all of it (`VERIFIED`).
+* **Not executed on that box:** `docker compose up` (no Docker daemon available) and the
+  S3 upload. The compose file uses the official `minio/minio` image; on that machine only
+  a licensed MinIO build could be downloaded, so the upload failed closed, the error was
+  written to `s3.json`, and the run continued. That is the designed behaviour when the
+  object store is missing, but it means the MinIO path is unproven here and should be
+  confirmed on a machine with Docker.
+
 ## Authorized use
 
 This lab contains working attacks. Read [SECURITY.md](SECURITY.md) before running it
