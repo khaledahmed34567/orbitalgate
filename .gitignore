@@ -1,0 +1,18 @@
+# local secrets and keys: never committed
+keys/
+lab/secrets/*.enc
+lab/secrets/*.key
+.env
+*.pem
+
+# generated evidence (contains the captured traffic and the secret)
+evidence/runs/
+evidence/out/
+*.pcap
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/

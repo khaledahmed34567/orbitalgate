@@ -1,0 +1,7 @@
+.git
+keys
+evidence/runs
+lab/secrets/*.enc
+lab/secrets/*.key
+__pycache__
+*.pyc

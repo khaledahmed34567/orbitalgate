@@ -1,0 +1,24 @@
+# Render blueprint for the live target app only.
+# The full lab (Ollama + MinIO + red/blue teams) is local; this is the app.
+services:
+  - type: web
+    name: orbitalgate-target
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: frankfurt
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ORBITALGATE_MODE
+        value: hardened
+      - key: ORBITALGATE_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-2.0-flash
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ORBITALGATE_SECRET
+        generateValue: true
+      - key: ORBITALGATE_MAX_TURNS
+        value: "3"
