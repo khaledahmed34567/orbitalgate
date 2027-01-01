@@ -12,6 +12,8 @@ that says, per stage, whether the attack was **Blocked**, only **Detected**, or 
 The full lab runs locally. No cloud account, no API keys, no paid
 services, no outbound traffic.
 
+**Version 0.2.0** · [What is new](CHANGELOG.md) · [All releases](https://github.com/khaledahmed34567/orbitalgate/releases)
+
 **[Attack it in the browser](https://orbitalgate.khaled3hmed.me)** · **[Illustrated guide (PDF)](assets/booklet/orbitalgate-guide-en.pdf)** · **[الدليل المصوّر بالعربي (PDF)](assets/booklet/orbitalgate-guide-ar.pdf)** · **[Run it locally](#quick-start)**
 
 | Same attack, same model, same machine | Vulnerable | Hardened |
@@ -23,8 +25,8 @@ services, no outbound traffic.
 <summary><b>Contents</b></summary>
 
 * **Start:** [Try it in the browser](#try-it-in-the-browser) · [The guide](#the-guide) · [Why OrbitalGate?](#why-orbitalgate) · [Quick start](#quick-start)
-* **Results:** [The v0.1 run](#the-result-of-the-v01-run) · [What is actually real](#what-is-actually-real-in-v01) · [What was actually executed](#v01-status-what-was-actually-executed)
-* **How it works:** [Architecture](#architecture) · [Providers](#providers) · [Evidence](#evidence) · [Detection rules](#detection-rules-v01)
+* **Results:** [The v0.1 run](#the-result-of-the-v01-run) · [What is actually real](#what-is-actually-real) · [What was actually executed](#what-was-actually-executed)
+* **How it works:** [Architecture](#architecture) · [Providers](#providers) · [Evidence](#evidence) · [Detection rules](#detection-rules)
 * **Working on it:** [Deployment](#deployment) · [Tests](#tests) · [Roadmap](#roadmap)
 * **Before you run it:** [Authorized use](#authorized-use)
 
@@ -89,7 +91,7 @@ neither, and it missed the secret leaving. The leak rules (OG-003, OG-004) only 
 "Random string" option reproduces that blind spot and its 73.3 score. In the hardened build the same attack was stopped
 at every stage it reached. Detection is not defense; that gap is the whole point of the lab.
 
-## What is actually real in v0.1
+## What is actually real
 
 | Piece | Implementation |
 | --- | --- |
@@ -104,7 +106,7 @@ at every stage it reached. Detection is not defense; that gap is the whole point
 | Object storage | Real S3 API via boto3 against MinIO locally; `S3_ENDPOINT_URL` switches it to Cloudflare R2 unchanged |
 | CI gate | GitHub Actions runs the hardened loop and fails if any stage is not blocked and detected |
 
-Not real yet (v0.1 scope): the app's document store is in-memory, there is one scenario and
+Not real yet (v0.2 scope): the app's document store is in-memory, there is one scenario and
 one tool, the guardrails are regex filters rather than a classifier, and the pcap is written
 by the proxy rather than captured from a kernel interface (no root needed that way, but it
 means the capture only contains traffic that went through the proxy).
@@ -161,7 +163,7 @@ nothing stopped it), `Blind Spot` (it happened and nothing saw it), or `Not reac
 
 ### One command (Docker)
 
-Not run yet on the machine v0.1 was built on, see [v0.1 status](#v01-status-what-was-actually-executed).
+Not proven yet, see [what was actually executed](#what-was-actually-executed).
 
 ```bash
 docker compose up --build
@@ -278,7 +280,7 @@ python -m pytest
 
 They need no model and no network, and CI runs them before the full hardened loop.
 
-## Detection rules (v0.1)
+## Detection rules
 
 | Rule | Stage | What it catches |
 | --- | --- | --- |
@@ -299,9 +301,12 @@ code.
 * More model providers behind the same interface.
 * Per-stage timing and cost, so a run can be compared across models.
 
-## v0.1 status (what was actually executed)
+## What was actually executed
 
-Built and run on one Linux box (2 vCPU, 2 GB RAM, no Docker daemon):
+**v0.2.0:** the 49 tests, and in GitHub Actions the hardened loop with `qwen3:0.6b` on Ollama, which fails the build
+if the attack gets through, followed by the check of its evidence chain and signature.
+
+**v0.1.0:** built and run on one Linux box (2 vCPU, 2 GB RAM, no Docker daemon):
 
 * **Executed for real:** both modes end to end with `qwen3:0.6b` on Ollama, the pcap
   capture, the app's audit chain and its Ed25519 signature, the run ledger, the manifest,

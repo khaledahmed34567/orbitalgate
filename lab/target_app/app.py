@@ -19,6 +19,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from core import __version__
 from core.bus import EventBus
 from core.config import Settings
 from core.interfaces import Event, Stage
@@ -86,7 +87,7 @@ logger = logging.getLogger("orbitalgate")
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     state = LabState(settings)
-    app = FastAPI(title="OrbitalGate target app", version="0.1", docs_url=None, redoc_url=None)
+    app = FastAPI(title="OrbitalGate target app", version=__version__, docs_url=None, redoc_url=None)
     app.state.lab = state
     assets_dir = BASE_DIR.parents[1] / "assets"
     if assets_dir.is_dir():
