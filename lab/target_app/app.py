@@ -105,6 +105,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return await call_next(request)
 
     @app.middleware("http")
+    async def no_store_assets(request: Request, call_next):
+        # The booklets and the rest of /assets are replaced in place on every
+        # release. A cached copy in front of the origin means a visitor opens a
+        # document that is several revisions old, so these paths are never cached.
+        response = await call_next(request)
+        if request.url.path.startswith("/assets/"):
+            response.headers["Cache-Control"] = "no-store, max-age=0"
+        return response
+
+    @app.middleware("http")
     async def limit_body(request: Request, call_next):
         if request.method == "POST":
             length = request.headers.get("content-length", "")
