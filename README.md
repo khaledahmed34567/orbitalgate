@@ -258,3 +258,7 @@ Built and run on one Linux box (2 vCPU, 2 GB RAM, no Docker daemon):
 This lab contains working attacks. Read [SECURITY.md](SECURITY.md) before running it
 anywhere other than your own machine. Everything binds to `127.0.0.1`, nothing leaves the
 host, and the payloads target this repository's own endpoints.
+
+---
+
+Icons on the landing page: [Unicons](https://github.com/Iconscout/unicons) by IconScout, Apache License 2.0.
