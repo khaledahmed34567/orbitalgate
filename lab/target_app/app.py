@@ -190,57 +190,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def events() -> dict:
         return {"count": len(state.bus.history), "events": [e.to_dict() for e in state.bus.history]}
 
-    @app.post("/api/lab/run")
-    async def lab_run(request: Request, x_lab_token: str = Header(default="")) -> JSONResponse:
-        expected = os.environ.get("ORBITALGATE_ADMIN_TOKEN") or ""
-        if not expected or not secrets.compare_digest(x_lab_token, expected):
-            raise HTTPException(status_code=404, detail="Not Found")
-        try:
-            body = await request.json()
-        except Exception:
-            body = {}
-        if isinstance(body, dict) and body.get("list_models"):
-            import httpx as _httpx
-            r = _httpx.get(
-                "https://api.groq.com/openai/v1/models",
-                headers={"Authorization": f"Bearer {os.environ.get('GROQ_API_KEY', '')}"},
-                timeout=30.0,
-            )
-            ids = []
-            try:
-                ids = [m.get("id") for m in r.json().get("data", [])]
-            except Exception:
-                pass
-            return JSONResponse({"status": r.status_code, "models": ids})
-        mode = (body or {}).get("mode", "both") if isinstance(body, dict) else "both"
-        modes = ["vulnerable", "hardened"] if mode == "both" else [mode]
-
-        def work() -> dict:
-            from engine.loop import LabRunner
-            from core.config import Settings as _Settings
-
-            run_settings = _Settings.from_env()
-            runner = LabRunner(run_settings, out_root="/tmp/orbitalgate-runs")
-            out = {}
-            for m in modes:
-                r = runner.run_mode(m)
-                out[m] = {
-                    "matrix": r.matrix,
-                    "risk": r.risk,
-                    "detections": r.detections,
-                    "defense_verdicts": r.defense_verdicts,
-                    "attack": r.attack,
-                    "pcap": r.pcap,
-                    "audit_verification": r.audit_verification,
-                    "timings": r.timings,
-                    "health": r.health,
-                    "provider": {"provider": run_settings.provider, "model": runner._model_name()},
-                }
-            return out
-
-        result = await asyncio.to_thread(work)
-        return JSONResponse(result)
-
     @app.get("/", response_class=HTMLResponse)
     def root() -> str:
         health = health_payload()
