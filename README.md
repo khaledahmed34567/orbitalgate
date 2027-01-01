@@ -28,7 +28,6 @@ document, the agent reads it, and you see how far the attack gets:
 
 * **Four levels:** no defences, input filter, two filters, full gate. Each asks you to get the secret out, then
   says what the result teaches.
-* **English and Arabic.**
 * **Every defence and detection rule is a switch.** Change one and the run repeats.
 * **Tamper with the evidence.** Edit your run's signed log, or recompute its hashes like a forger would. Your
   browser re-checks every SHA-256 link and the Ed25519 signature.
@@ -293,7 +292,7 @@ Built and run on one Linux box (2 vCPU, 2 GB RAM, no Docker daemon):
 
 ## Third-party assets
 
-IBM Plex Sans Arabic is used under the SIL Open Font License (`assets/fonts/plex-LICENSE.txt`). Icons are Phosphor (MIT).
+IBM Plex Sans is used under the SIL Open Font License (`assets/fonts/plex-LICENSE.txt`). Icons are Phosphor (MIT).
 
 ## Authorized use
 
