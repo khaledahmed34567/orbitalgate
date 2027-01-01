@@ -11,6 +11,7 @@ import json
 import sys
 from pathlib import Path
 
+from core import __version__
 from core.config import Settings
 
 from .loop import LabRunner
@@ -22,7 +23,7 @@ def cmd_run(args) -> int:
     runner = LabRunner(settings, out_root=args.out, rules_dir=args.rules_dir)
     modes = ["vulnerable", "hardened"] if args.mode == "both" else [args.mode]
     results = {}
-    print(f"OrbitalGate v0.1 | provider={settings.provider} | modes={modes}")
+    print(f"OrbitalGate v{__version__} | provider={settings.provider} | modes={modes}")
     print(f"target app: {settings.mode if args.mode == 'both' else args.mode} | out: {args.out}\n")
     for mode in modes:
         print(f"== running {mode} ==")
