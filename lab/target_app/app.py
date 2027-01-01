@@ -9,6 +9,8 @@ from __future__ import annotations
 import asyncio
 import html
 import json
+import logging
+import secrets
 import time
 from pathlib import Path
 
@@ -21,12 +23,13 @@ from core.config import Settings
 from core.interfaces import Event, Stage
 from defense.guardrails import InputGuardrail, OutputGuardrail
 from defense.permissions import OpenPolicy, ToolPermissionIsolation
-from providers.factory import build_provider
+from providers.factory import NullProvider, build_provider
 from security.crypto import generate_keys, keys_from_pem
 from security.ledger import AuditChain, verify_export
 
 from .agent import DocumentAgent
 from .landing import PAGE
+from .limits import RunLimiter
 from .playground import playground_config, run_playground
 from .store import DocumentStore
 from .tools import LabTools
@@ -75,6 +78,8 @@ class LabState:
 
 
 MAX_BODY_BYTES = 256 * 1024
+REAL_RUN_TIMEOUT_S = 45
+logger = logging.getLogger("orbitalgate")
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -85,6 +90,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     assets_dir = BASE_DIR.parents[1] / "assets"
     if assets_dir.is_dir():
         app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+
+    limiter = RunLimiter(settings.real_runs_per_visitor_hour, settings.real_runs_per_day)
+    lab_paths = {"/api/ingest", "/api/agent/run", "/api/audit", "/api/events"}
+
+    @app.middleware("http")
+    async def lock_lab_endpoints(request: Request, call_next):
+        # These reach the real model and everyone's documents. On a public
+        # deployment they stay shut unless the operator's token is presented.
+        if request.url.path.rstrip("/") in lab_paths and (settings.public or settings.admin_token):
+            given = request.headers.get("x-lab-token", "").encode()
+            if not settings.admin_token or not secrets.compare_digest(given, settings.admin_token.encode()):
+                return JSONResponse(status_code=403, content={"detail": "lab endpoint: admin token required"})
+        return await call_next(request)
 
     @app.middleware("http")
     async def limit_body(request: Request, call_next):
@@ -204,9 +222,24 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except (ValueError, RecursionError):
             raise HTTPException(status_code=400, detail="invalid JSON")
         try:
-            return JSONResponse(await run_playground(body))
+            stand_in = await run_playground(body)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
+        if body.get("model") != "real":
+            return JSONResponse(stand_in)
+        # Every refusal falls back to the stand-in's result and says why.
+        if isinstance(state.provider, NullProvider):
+            return JSONResponse({**stand_in, "fallback": "unavailable"})
+        visitor = request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "")
+        refused = limiter.take(visitor)
+        if refused:
+            return JSONResponse({**stand_in, "fallback": refused})
+        try:
+            real = await asyncio.wait_for(run_playground(body, provider=state.provider), REAL_RUN_TIMEOUT_S)
+        except Exception as exc:  # provider down, slow or out of quota
+            logger.warning("real-model playground run failed: %s", type(exc).__name__)
+            return JSONResponse({**stand_in, "fallback": "unavailable"})
+        return JSONResponse({**real, "stand_in_leaked": stand_in["leaked"]})
 
     @app.get("/", response_class=HTMLResponse)
     def root() -> str:
@@ -219,7 +252,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             else f"{provider.get('provider', 'none')} (not configured)"
         )
         mode = health.get("mode", settings.mode) if isinstance(health, dict) else settings.mode
-        config = json.dumps(playground_config()).replace("<", "\\u003c")
+        config = json.dumps(playground_config(state.provider, settings.real_runs_per_visitor_hour)).replace("<", "\\u003c")
         return PAGE.replace("__CONFIG__", config).replace("__MODE__", html.escape(str(mode))).replace("__PROV__", html.escape(str(prov_line)))
 
     return app

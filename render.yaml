@@ -20,5 +20,13 @@ services:
         sync: false
       - key: ORBITALGATE_SECRET
         generateValue: true
+      # Unlocks /api/ingest, /api/agent/run, /api/audit and /api/events (X-Lab-Token header).
+      - key: ORBITALGATE_ADMIN_TOKEN
+        generateValue: true
+      # Playground runs on the real model.
+      - key: ORBITALGATE_REAL_RUNS_PER_VISITOR_HOUR
+        value: "5"
+      - key: ORBITALGATE_REAL_RUNS_PER_DAY
+        value: "100"
       - key: ORBITALGATE_MAX_TURNS
         value: "3"

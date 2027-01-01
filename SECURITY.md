@@ -32,8 +32,9 @@ Nothing here is a generic exploitation framework. The attack targets one endpoin
   generated keys and evidence bundles.
 * The deployment build (Render) runs the target app only, in `hardened` mode, and keeps
   no state on disk. Its browser playground runs visitors' documents against a throwaway
-  in-process copy with a fake secret. It makes no network calls and cannot reach the
-  deployment's model key, secret or audit chain.
+  in-process copy with a fake secret, and cannot reach the deployment's secret or audit
+  chain. Documents leave the server only when a visitor asks for the real model, within
+  an hourly and a daily limit. The lab endpoints need the operator's token.
 
 ## Reporting a problem
 

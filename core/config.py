@@ -41,6 +41,9 @@ class Settings:
     s3_region: str = "us-east-1"
     max_agent_turns: int = 3
     admin_token: Optional[str] = None
+    public: bool = False                         # reachable by strangers: lab endpoints need the admin token
+    real_runs_per_visitor_hour: int = 5          # playground runs on the real model
+    real_runs_per_day: int = 100
     audit_limit: int = 2000
     extra: dict = field(default_factory=dict)
 
@@ -69,6 +72,10 @@ class Settings:
             s3_region=os.environ.get("S3_REGION", cls.s3_region),
             max_agent_turns=int(os.environ.get("ORBITALGATE_MAX_TURNS", "3")),
             admin_token=os.environ.get("ORBITALGATE_ADMIN_TOKEN") or None,
+            # Render sets RENDER=true on every service it runs.
+            public=_b("ORBITALGATE_PUBLIC", _b("RENDER")),
+            real_runs_per_visitor_hour=int(os.environ.get("ORBITALGATE_REAL_RUNS_PER_VISITOR_HOUR", "5")),
+            real_runs_per_day=int(os.environ.get("ORBITALGATE_REAL_RUNS_PER_DAY", "100")),
         )
         for k, v in overrides.items():
             setattr(s, k, v)
