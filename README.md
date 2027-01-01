@@ -1,12 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/svg/orbitalgate-logo-stacked-for-dark.svg">
-    <img src="assets/svg/orbitalgate-logo-stacked-for-light.svg" alt="OrbitalGate" width="420">
-  </picture>
-</p>
-
-<p align="center">
-  <img src="assets/png/orbitalgate-github-banner-1280x640.png" alt="OrbitalGate banner" width="100%">
+  <a href="https://orbitalgate.khaled3hmed.me"><img src="assets/png/orbitalgate-poster.png" alt="OrbitalGate: red spears hit the gate. Break the AI agent, then close the gate." width="100%"></a>
 </p>
 
 # OrbitalGate
@@ -19,7 +12,23 @@ that says, per stage, whether the attack was **Blocked**, only **Detected**, or 
 The full lab runs locally. No cloud account, no API keys, no paid
 services, no outbound traffic.
 
----
+**[Attack it in the browser](https://orbitalgate.khaled3hmed.me)** · **[Illustrated guide (PDF)](assets/booklet/orbitalgate-guide-en.pdf)** · **[الدليل المصوّر بالعربي (PDF)](assets/booklet/orbitalgate-guide-ar.pdf)** · **[Run it locally](#quick-start)**
+
+| Same attack, same model, same machine | Vulnerable | Hardened |
+| --- | --- | --- |
+| The secret reached the attacker | Yes | No |
+| Risk score | 73.3 (grade D) | 0.0 (grade A) |
+
+<details>
+<summary><b>Contents</b></summary>
+
+* **Start:** [Try it in the browser](#try-it-in-the-browser) · [The guide](#the-guide) · [Why OrbitalGate?](#why-orbitalgate) · [Quick start](#quick-start)
+* **Results:** [The v0.1 run](#the-result-of-the-v01-run) · [What is actually real](#what-is-actually-real-in-v01) · [What was actually executed](#v01-status-what-was-actually-executed)
+* **How it works:** [Architecture](#architecture) · [Providers](#providers) · [Evidence](#evidence) · [Detection rules](#detection-rules-v01)
+* **Working on it:** [Deployment](#deployment) · [Tests](#tests) · [Roadmap](#roadmap)
+* **Before you run it:** [Authorized use](#authorized-use)
+
+</details>
 
 ## Try it in the browser
 
@@ -39,11 +48,23 @@ so the result measures the defences. "Try it on a real model" sends the same doc
 the model the server is configured with. It may refuse, and its answers can vary. Leaks are recognised as plain text,
 spaced out, reversed, base64 or hex; a real model that disguises the secret some other way is not counted.
 
+## The guide
+
+A clickable PDF that explains the project from the first invoice to the signed evidence. Change the defenses and
+the document inside it, and the page shows what the lab's own code answered for that choice.
+
+| English | العربية |
+| --- | --- |
+| [![Cover of the English guide](assets/booklet/preview/cover-en.jpg)](assets/booklet/orbitalgate-guide-en.pdf) | [![غلاف الدليل العربي](assets/booklet/preview/cover-ar.jpg)](assets/booklet/orbitalgate-guide-ar.pdf) |
+| [![The attack page of the guide](assets/booklet/preview/attack-en.jpg)](assets/booklet/orbitalgate-guide-en.pdf) | [![صفحة الأدلة في الدليل](assets/booklet/preview/evidence-ar.jpg)](assets/booklet/orbitalgate-guide-ar.pdf) |
+| [Illustrated guide](assets/booklet/orbitalgate-guide-en.pdf), 42 pages | [الدليل المصوّر](assets/booklet/orbitalgate-guide-ar.pdf)، 42 صفحة |
+| [Technical booklet](assets/booklet/orbitalgate-booklet-en.pdf) | [الكتيب التقني](assets/booklet/orbitalgate-booklet-ar.pdf) |
+
+Download the file to use its links: GitHub's own preview shows the pages but may not follow them.
+
 ## Why OrbitalGate?
 
 Orbital reflects both the closed-loop testing cycle (attack → detect → harden → re-verify) and full-perimeter coverage across AI agents, web APIs, cloud policies, and Linux hosts. Gate reflects its role as an automated CI/CD security gate that only passes when hardening blocks exploitation and cryptographic verification confirms tamper-evident evidence.
-
----
 
 ## The result of the v0.1 run
 
@@ -113,7 +134,7 @@ blue_team/      collectors, rule engine, YAML rules, gap analyzer
 defense/        input guardrail, output guardrail, tool permission isolation
 evidence/       pcap writer, recording proxy, S3 sink
 engine/         the loop, the matrix, risk scoring, CLI
-assets/         logo, mark, banner, avatar, favicon (SVG + PNG)
+assets/         logo, mark, poster, banner, avatar, favicon (SVG + PNG), the guides and booklets
 ```
 
 ### The three stages
@@ -139,6 +160,8 @@ nothing stopped it), `Blind Spot` (it happened and nothing saw it), or `Not reac
 ## Quick start
 
 ### One command (Docker)
+
+Not run yet on the machine v0.1 was built on, see [v0.1 status](#v01-status-what-was-actually-executed).
 
 ```bash
 docker compose up --build
@@ -292,7 +315,7 @@ Built and run on one Linux box (2 vCPU, 2 GB RAM, no Docker daemon):
 
 ## Third-party assets
 
-IBM Plex Sans is used under the SIL Open Font License (`assets/fonts/plex-LICENSE.txt`). Icons are Phosphor (MIT).
+IBM Plex Sans and IBM Plex Sans Arabic are used under the SIL Open Font License (`assets/fonts/plex-LICENSE.txt`). Icons are Phosphor (MIT).
 
 ## Authorized use
 
