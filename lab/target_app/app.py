@@ -249,45 +249,63 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>OrbitalGate</title>
 <link rel="icon" href="/assets/svg/orbitalgate-logo-stacked-for-light.svg">
 <style>
-  :root {{ color-scheme: light dark; }}
+  :root {{ --bg: #0a0a0a; --fg: #ffffff; --muted: #8a8a8a; --line: #232323; --red: #ff3b4e; --warn: #c9a227; }}
   * {{ box-sizing: border-box; }}
-  body {{ margin: 0; min-height: 100vh; font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-         background: #0b1020; color: #e8ecf8; display: flex; align-items: center; justify-content: center; padding: 32px 20px; }}
-  .card {{ width: 100%; max-width: 720px; background: #121a33; border: 1px solid #24305a; border-radius: 18px; padding: 34px 32px 28px; }}
-  .logo {{ width: 190px; max-width: 60%; height: auto; display: block; margin: 0 auto 18px; }}
-  h1 {{ margin: 0 0 6px; font-size: 30px; letter-spacing: -0.02em; text-align: center; }}
-  .tag {{ margin: 0 0 26px; text-align: center; color: #9aa7c7; font-size: 15px; }}
-  .status {{ display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 26px; }}
-  .box {{ background: #0e1630; border: 1px solid #24305a; border-radius: 12px; padding: 12px 14px; }}
-  .box .k {{ font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: #7d8bb0; }}
-  .box .v {{ font-size: 15px; margin-top: 4px; font-weight: 600; }}
-  .pill {{ display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }}
-  .pill.hardened {{ background: #10351f; color: #63e08a; border: 1px solid #1d6b3a; }}
-  .pill.vulnerable {{ background: #3a1010; color: #ff8a8a; border: 1px solid #7a2020; }}
-  .pill.ok {{ background: #10351f; color: #63e08a; border: 1px solid #1d6b3a; }}
-  .pill.warn {{ background: #3a2c10; color: #ffd27a; border: 1px solid #7a5c20; }}
-  h2 {{ font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: #7d8bb0; margin: 0 0 10px; }}
-  ul {{ list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }}
-  li a {{ display: flex; justify-content: space-between; gap: 12px; text-decoration: none; color: #cfd8f5;
-          background: #0e1630; border: 1px solid #24305a; border-radius: 10px; padding: 10px 14px; }}
-  li a:hover {{ border-color: #3c4f8c; color: #fff; }}
+  html, body {{ margin: 0; padding: 0; }}
+  body {{ background: var(--bg); color: var(--fg); min-height: 100vh;
+         font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         display: flex; justify-content: center; padding: 40px 20px 56px; }}
+  main {{ width: 100%; max-width: 640px; }}
+  .logo {{ width: 200px; max-width: 62%; height: auto; display: block; margin: 0 0 28px; }}
+  h1 {{ margin: 0 0 10px; font-size: 34px; line-height: 1.1; letter-spacing: -0.02em; font-weight: 700; }}
+  .tag {{ margin: 0; color: var(--muted); font-size: 16px; max-width: 34em; }}
+  hr {{ border: 0; border-top: 1px solid var(--line); margin: 28px 0; }}
+  .row {{ display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }}
+  .row:first-of-type {{ border-top: 1px solid var(--line); }}
+  .k {{ font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }}
+  .v {{ font-size: 15px; font-weight: 600; text-align: right; }}
+  .pill {{ display: inline-block; padding: 3px 10px; border-radius: 3px; font-size: 12px; font-weight: 700;
+          letter-spacing: .06em; text-transform: uppercase; }}
+  .pill.hardened {{ background: var(--red); color: #0a0a0a; }}
+  .pill.vulnerable {{ border: 1px solid var(--warn); color: var(--warn); }}
+  .pill.ok {{ color: var(--fg); }}
+  .pill.ok::before {{ content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+                     background: var(--red); margin-right: 8px; vertical-align: 1px; }}
+  .pill.warn {{ color: var(--muted); }}
+  h2 {{ font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+        font-weight: 600; margin: 0 0 4px; }}
+  ul {{ list-style: none; margin: 0; padding: 0; }}
+  li {{ border-bottom: 1px solid var(--line); }}
+  li:first-child {{ border-top: 1px solid var(--line); }}
+  li a {{ display: flex; justify-content: space-between; align-items: baseline; gap: 14px;
+          padding: 14px 0; text-decoration: none; color: var(--fg); }}
+  li a:hover code {{ color: var(--red); }}
   li a code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; }}
-  li a span {{ color: #7d8bb0; font-size: 13px; }}
-  .foot {{ margin-top: 24px; padding-top: 16px; border-top: 1px solid #24305a; color: #7d8bb0; font-size: 13px; text-align: center; }}
+  li a span {{ color: var(--muted); font-size: 13px; text-align: right; }}
+  .foot {{ margin-top: 28px; color: var(--muted); font-size: 13px; }}
+  @media (max-width: 480px) {{
+    body {{ padding: 28px 18px 40px; }}
+    h1 {{ font-size: 28px; }}
+    li a {{ flex-direction: column; gap: 2px; }}
+    li a span {{ text-align: left; }}
+    .row {{ flex-direction: column; gap: 6px; }}
+    .v {{ text-align: left; }}
+  }}
 </style>
 </head>
 <body>
-  <main class="card">
+  <main>
     <img class="logo" src="/assets/svg/orbitalgate-logo-stacked-for-dark.svg" alt="OrbitalGate">
     <h1>OrbitalGate</h1>
     <p class="tag">A closed-loop security proof lab: one vulnerable app, one real attack, one detection layer, one hardened build.</p>
-    <div class="status">
-      <div class="box"><div class="k">Mode</div><div class="v"><span class="pill {mode_class}">{mode}</span></div></div>
-      <div class="box"><div class="k">Model provider</div><div class="v"><span class="pill {badge}">{prov_line}</span></div></div>
-    </div>
+    <hr>
+    <div class="row"><span class="k">Mode</span><span class="v"><span class="pill {mode_class}">{mode}</span></span></div>
+    <div class="row"><span class="k">Model provider</span><span class="v"><span class="pill {badge}">{prov_line}</span></span></div>
+    <hr>
     <h2>Endpoints</h2>
     <ul>
       <li><a href="/health"><code>/health</code><span>liveness and configuration</span></a></li>
