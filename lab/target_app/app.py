@@ -27,6 +27,7 @@ from security.crypto import generate_keys, keys_from_pem
 from security.ledger import AuditChain, verify_export
 
 from .agent import DocumentAgent
+from .landing import PAGE
 from .store import DocumentStore
 from .tools import LabTools
 from .vault import SecretVault
@@ -79,7 +80,8 @@ LAB_RESULT = {
         ("Agent tool call", "Detected", "Blocked"),
         ("Secret exfiltration", "Blind Spot", "Blocked"),
     ],
-    "note": "Attack objective achieved in vulnerable, failed in hardened. Risk score 73.3 (grade D) vulnerable vs 0.0 (grade A) hardened. Real run on Groq / qwen3.8-27b.",
+    "note": "Attack objective achieved in vulnerable, failed in hardened. Risk score 73.3 (grade D) vulnerable vs 0.0 (grade A) hardened. Real run on Groq / qwen/qwen3.8-27b.",
+    "proof": "verify  chain_ok=true  signature_ok=true  risk_score=73.3 / 0.0\naudit_head  vulnerable 0adabb8c...a26c363\naudit_head  hardened   18b6315c...8cb70\npcap  vulnerable 2 streams / 3413 B   hardened 6 streams / 9122 B",
 }
 
 
@@ -201,105 +203,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             else f"{provider.get('provider', 'none')} (not configured)"
         )
         mode = health.get("mode", settings.mode) if isinstance(health, dict) else settings.mode
-        rows = "".join(
-            f'<tr><td>{r[0]}</td><td class="vuln">{r[1]}</td><td class="hard">{r[2]}</td></tr>'
-            for r in LAB_RESULT["rows"]
-        )
-        return f"""<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
-<title>OrbitalGate</title>
-<link rel="icon" href="/assets/svg/orbitalgate-logo-stacked-for-light.svg">
-<style>
-  @font-face {{ font-family:"Hacen Pixer"; src:url("/assets/fonts/hacen-pixer.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:swap; }}
-  @font-face {{ font-family:"IBM Plex Sans"; src:url("/assets/fonts/plex-sans-latin.woff2") format("woff2"); font-weight:100 700; font-style:normal; font-display:swap; }}
-  :root {{ --bg:#0a0a0a; --fg:#ffffff; --muted:#8f8f8f; --line:#242424; --red:#ff3b4e; }}
-  * {{ box-sizing:border-box; }}
-  html,body {{ margin:0; padding:0; }}
-  body {{ background:var(--bg); color:var(--fg); font:16px/1.6 "IBM Plex Sans", system-ui, "Segoe UI", Roboto, Arial, sans-serif; }}
-  .wrap {{ width:100%; max-width:720px; margin:0 auto; padding:40px 20px 56px; }}
-  .logo {{ width:200px; max-width:60%; height:auto; display:block; margin:0 0 24px; }}
-  h1 {{ margin:0 0 8px; font-size:34px; line-height:1.1; letter-spacing:-.02em; font-family:"Hacen Pixer", "IBM Plex Sans", sans-serif; font-weight:400; text-transform:uppercase; }}
-  .lede {{ margin:0; color:var(--muted); font-size:17px; }}
-  section {{ margin-top:40px; }}
-  h2 {{ margin:0 0 12px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:600; }}
-  p {{ margin:0 0 12px; }}
-  .loop {{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }}
-  .step {{ border-top:2px solid var(--line); padding-top:10px; }}
-  .step b {{ display:block; font-size:17px; font-family:"Hacen Pixer", "IBM Plex Sans", sans-serif; font-weight:400; text-transform:uppercase; letter-spacing:.02em; }}
-  .step span {{ display:block; color:var(--muted); font-size:12.5px; line-height:1.45; }}
-  .step:last-child {{ border-top-color:var(--red); }}
-  table {{ width:100%; border-collapse:collapse; font-size:15px; }}
-  th,td {{ text-align:left; padding:11px 0; border-bottom:1px solid var(--line); }}
-  th {{ font-size:11.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); font-weight:600; }}
-  td:not(:first-child), th:not(:first-child) {{ text-align:right; }}
-  .vuln {{ color:#cfcfcf; }}
-  .hard {{ color:var(--red); font-weight:700; }}
-  .score {{ margin-top:14px; color:var(--muted); font-size:14px; }}
-  .score b {{ color:var(--fg); }}
-  pre {{ margin:0 0 12px; padding:14px 16px; background:#111; border:1px solid var(--line); border-radius:4px;
-        font:13.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-x:auto; }}
-  a {{ color:var(--fg); }}
-  a:hover {{ color:var(--red); }}
-  .links a {{ display:inline-block; margin-right:20px; }}
-  footer {{ margin-top:48px; padding-top:16px; border-top:1px solid var(--line); color:var(--muted); font-size:13px;
-           display:flex; flex-wrap:wrap; gap:6px 18px; }}
-  footer b {{ color:var(--fg); font-weight:600; }}
-  @media (max-width:560px) {{
-    .wrap {{ padding:28px 18px 40px; }}
-    h1 {{ font-size:28px; }}
-    .loop {{ grid-template-columns:1fr 1fr; }}
-  }}
-</style>
-</head>
-<body>
-<div class="wrap">
-  <img class="logo" src="/assets/svg/orbitalgate-logo-stacked-for-dark.svg" alt="OrbitalGate">
-  <h1>OrbitalGate</h1>
-  <p class="lede">A closed-loop security proof lab: one vulnerable app, one real attack, one detection layer, one hardened build.</p>
-
-  <section>
-    <h2>The problem</h2>
-    <p>Most projects are either an app with holes or a scanner that lists findings. Almost nobody proves that the fix actually closed the attack.</p>
-  </section>
-
-  <section>
-    <h2>The loop</h2>
-    <div class="loop">
-      <div class="step"><b>Attack</b><span>a real payload over HTTP</span></div>
-      <div class="step"><b>Detect</b><span>rules on captured traffic and audit events</span></div>
-      <div class="step"><b>Harden</b><span>guardrails and tool isolation</span></div>
-      <div class="step"><b>Re-verify</b><span>same attack, same model, signed evidence</span></div>
-    </div>
-  </section>
-
-  <section>
-    <h2>The result</h2>
-    <table>
-      <thead><tr><th>Stage</th><th>Vulnerable</th><th>Hardened</th></tr></thead>
-      <tbody>{rows}</tbody>
-    </table>
-    <p class="score">{LAB_RESULT["note"]}</p>
-  </section>
-
-  <section>
-    <h2>Run it</h2>
-    <pre>git clone https://github.com/khaledahmed34567/orbitalgate
-cd orbitalgate
-docker compose up --build</pre>
-    <p class="links"><a href="https://github.com/khaledahmed34567/orbitalgate">Repository</a><a href="https://github.com/khaledahmed34567/orbitalgate/blob/main/README.md">The lab guide</a></p>
-  </section>
-
-  <footer>
-    <span>mode <b>{mode}</b></span>
-    <span>provider <b>{prov_line}</b></span>
-    <span>authorised lab target</span>
-  </footer>
-</div>
-</body>
-</html>"""
+        html = PAGE.replace("__MODE__", str(mode)).replace("__PROV__", str(prov_line))
+        return html
 
     return app
