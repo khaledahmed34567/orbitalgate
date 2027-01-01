@@ -8,6 +8,7 @@ swapped without touching the app.
 from __future__ import annotations
 
 import threading
+from collections import deque
 from typing import Callable
 
 from .interfaces import Event
@@ -16,10 +17,11 @@ Subscriber = Callable[[Event], None]
 
 
 class EventBus:
-    def __init__(self) -> None:
+    def __init__(self, history_limit: int = 2000) -> None:
         self._subs: list[Subscriber] = []
         self._lock = threading.Lock()
-        self._seen: list[Event] = []
+        # Bounded: the app is long-lived and anyone can post to it.
+        self._seen: deque[Event] = deque(maxlen=history_limit)
 
     def subscribe(self, fn: Subscriber) -> None:
         with self._lock:

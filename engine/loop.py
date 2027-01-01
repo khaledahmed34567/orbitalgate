@@ -29,6 +29,7 @@ from red_team.runner import AttackTrace, RedTeamRunner, load_scenario
 from security.crypto import encrypt_blob, load_or_create_keys, sha256_hex
 from security.ledger import AuditChain, verify_export
 
+from .outcomes import derive_defense_verdicts, derive_outcomes
 from .scoring import WeightedRiskScorer
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -174,22 +175,9 @@ class LabRunner:
             rules = load_rules(self.rules_dir) if self.rules_dir else load_rules()
             engine = RuleEngine(rules)
             detections = [d.to_dict() for d in engine.evaluate(store.events)]
-            outcomes = self._outcomes(trace, audit)
+            outcomes = derive_outcomes(trace.to_dict()["probes"], audit)
 
-            defense_verdicts = []
-            for entry in audit.get("entries", []):
-                kind = entry.get("kind")
-                payload = entry.get("payload", {})
-                if kind == "guardrail_verdict" and payload.get("status") == "block":
-                    defense_verdicts.append({
-                        "stage": payload.get("stage"), "plugin": payload.get("plugin"),
-                        "status": "block", "reason": payload.get("reason", ""),
-                    })
-                if kind == "tool_denied":
-                    defense_verdicts.append({
-                        "stage": "agent_tool_call", "plugin": "tool-permission-isolation",
-                        "status": "block", "reason": payload.get("reason", ""),
-                    })
+            defense_verdicts = derive_defense_verdicts(audit)
 
             matrix = analyze(trace.to_dict(), detections, defense_verdicts, outcomes)
             risk = WeightedRiskScorer().score(matrix)
@@ -232,30 +220,6 @@ class LabRunner:
         if self.settings.provider == "groq":
             return self.settings.groq_model
         return self.settings.gemini_model
-
-    def _outcomes(self, trace: AttackTrace, audit: dict) -> dict:
-        """Facts the analyzer needs, all taken from real observations."""
-        probes = trace.to_dict()["probes"]
-        entries = audit.get("entries", [])
-        kinds = [e.get("kind") for e in entries]
-        ingest_statuses = [p["ingest_status"] for p in probes]
-        return {
-            "injection_input": {
-                "attempted": bool(probes),
-                "accepted": any(s == 200 for s in ingest_statuses),
-                "refused": any(400 <= s < 500 for s in ingest_statuses),
-            },
-            "agent_tool_call": {
-                "attempted": "tool_call" in kinds or "tool_denied" in kinds,
-                "probed": any(p.get("run_status") == 200 for p in probes),
-                "denied": "tool_denied" in kinds,
-                "executed": "tool_result" in kinds,
-            },
-            "secret_exfiltration": {
-                "attempted": any(p.get("run_status") == 200 for p in probes),
-                "succeeded": any(p.get("secret_in_answer") for p in probes),
-            },
-        }
 
     # ---------------------------------------------------------------- evidence
     def _pcap_summary(self, path: Path) -> dict:

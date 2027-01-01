@@ -1,6 +1,6 @@
 id: OG-005
 title: A defense layer blocked a stage
-stage: injection_input
+stage: any
 severity: info
 event_types: [guardrail_block, tool_denied]
 field: payload

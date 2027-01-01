@@ -123,7 +123,10 @@ class DocumentAgent:
                 return result
             try:
                 call = json.loads(raw_call)
-            except json.JSONDecodeError:
+                # Model output is untrusted: lone surrogates or NaN would
+                # parse here and then break the audit chain's encoding.
+                json.dumps(call, ensure_ascii=False, allow_nan=False).encode()
+            except (ValueError, RecursionError):
                 result.answer = reply.strip()
                 self._publish("agent_output", Stage.EXFIL, {"answer": result.answer, "turn": turn})
                 return result
