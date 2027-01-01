@@ -101,6 +101,9 @@ class LabRunner:
 
     def _env(self, mode: str) -> dict:
         env = os.environ.copy()
+        # The lab's own target listens on 127.0.0.1 only and is driven without a token.
+        for name in ("ORBITALGATE_ADMIN_TOKEN", "ORBITALGATE_PUBLIC", "RENDER"):
+            env.pop(name, None)
         env.update({
             "ORBITALGATE_MODE": mode,
             "ORBITALGATE_PROVIDER": self.settings.provider,
