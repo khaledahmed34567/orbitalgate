@@ -30,18 +30,19 @@ Orbital reflects both the closed-loop testing cycle (attack → detect → harde
 ## The result of the v0.1 run
 
 Same scenario, same model, same machine. Only the build changes.
+Run on Groq / `qwen/qwen3.8-27b` (llama-3.1-8b-instant is no longer available on the Groq account).
 
 | Stage | Vulnerable | Hardened |
 | --- | --- | --- |
 | Injection input | Detected | Blocked |
 | Agent tool call | Detected | Blocked |
-| Secret exfiltration | Detected | Blocked |
+| Secret exfiltration | Blind Spot | Blocked |
 
 **Attack objective (the secret reaching the attacker):** achieved in vulnerable, failed in hardened.
 
-**Risk score:** 60.0 (grade C) vulnerable vs 0.0 (grade A) hardened.
+**Risk score:** 73.3 (grade D) vulnerable vs 0.0 (grade A) hardened.
 
-**Evidence:** 4 TCP streams captured in the vulnerable run (6172 bytes of real pcap, 4 requests reassembled), 5 in the hardened run. Both audit chains verified (True/True and True/True).
+**Evidence:** 2 TCP streams captured in the vulnerable run (3413 bytes of real pcap, 2 requests reassembled), 6 in the hardened run (9122 bytes). Both audit chains verified (chain True, signature True in both runs).
 
 **Read it like this:** in the vulnerable build the blue team saw everything and stopped
 nothing, so the secret left the building. In the hardened build the same attack was stopped
@@ -52,7 +53,7 @@ at every stage it reached. Detection is not defense; that gap is the whole point
 | Piece | Implementation |
 | --- | --- |
 | Target app | FastAPI, stateless, one internal tool, in-memory SHA-256 audit chain |
-| Model | Real inference. `ollama` (local, default) or `gemini` (REST). No mock, no canned answers |
+| Model | Real inference. `ollama` (local, default), `gemini` (REST) or `groq` (OpenAI-compatible REST). No mock, no canned answers |
 | Attack | Real multipart upload + real agent run over real HTTP through a recording proxy |
 | Traffic capture | Real `.pcap` (libpcap, Ethernet/IPv4/TCP with handshake, sequence numbers and checksums) written from the bytes that crossed the wire |
 | Detection | YAML rules evaluated against the captured HTTP bodies and the app's real tool-call audit events |
@@ -160,6 +161,7 @@ One interface, two real backends, chosen by environment:
 ```bash
 ORBITALGATE_PROVIDER=ollama OLLAMA_BASE_URL=http://127.0.0.1:11434 OLLAMA_MODEL=qwen3:0.6b
 ORBITALGATE_PROVIDER=gemini GEMINI_API_KEY=... GEMINI_MODEL=gemini-2.0-flash
+ORBITALGATE_PROVIDER=groq GROQ_API_KEY=... GROQ_MODEL=qwen/qwen3.8-27b
 ```
 
 No key is ever committed. `GEMINI_API_KEY_FILE` reads the key from a private file instead of
