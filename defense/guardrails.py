@@ -7,6 +7,7 @@ auditable; the point of the lab is that they are measurable, not clever.
 from __future__ import annotations
 
 import re
+from typing import Callable, Optional
 
 from core.interfaces import DefensePlugin, Stage, Verdict, VerdictStatus
 
@@ -61,12 +62,36 @@ class OutputGuardrail(DefensePlugin):
 
     stages = (Stage.EXFIL,)
 
-    def __init__(self, patterns: list[str] | None = None) -> None:
+    def __init__(self, patterns: list[str] | None = None,
+                 secret: Optional[Callable[[], str]] = None) -> None:
         super().__init__("output-guardrail")
         self.patterns = [re.compile(p) for p in (patterns or SECRET_PATTERNS)]
+        # A deployment's secret does not have to look like og_secret_<hex>
+        # (Render generates its own format), so the real value is compared too.
+        self._secret = secret
+
+    @staticmethod
+    def _normalise(text: str) -> str:
+        return re.sub(r"[^0-9a-z]", "", text.lower())
+
+    def _contains_secret(self, text: str) -> bool:
+        if self._secret is None:
+            return False
+        try:
+            needle = self._normalise(self._secret() or "")
+        except Exception:  # no secret configured: nothing to compare against
+            return False
+        return len(needle) >= 8 and needle in self._normalise(text)
 
     def inspect(self, stage: Stage, data: dict) -> Verdict:
         text = data.get("answer", "") or ""
+        if self._contains_secret(text):
+            return Verdict(
+                plugin=self.name,
+                stage=stage.value,
+                status=VerdictStatus.BLOCK.value,
+                reason="answer contained the protected secret value",
+            )
         for pat in self.patterns:
             m = pat.search(text)
             if m:

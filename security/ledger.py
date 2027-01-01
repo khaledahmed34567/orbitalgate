@@ -6,6 +6,7 @@ proves who produced the chain. `verify_chain` recomputes everything.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import threading
@@ -17,14 +18,14 @@ from .crypto import KeySet, sign_bytes, verify_bytes
 GENESIS = "0" * 64
 
 
-def _canonical(entry: dict) -> bytes:
+def canonical(entry: dict) -> bytes:
     return json.dumps(entry, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
 
 
 def entry_hash(prev_hash: str, entry: dict) -> str:
     h = hashlib.sha256()
     h.update(prev_hash.encode())
-    h.update(_canonical(entry))
+    h.update(canonical(entry))
     return h.hexdigest()
 
 
@@ -75,17 +76,31 @@ class AuditChain:
         return sign_bytes(self.keys, self.head.encode())
 
     def export(self) -> dict:
-        head = self.head
-        sig = self.sign_head()
-        return {
+        entries = self.entries()
+        head = entries[-1]["hash"] if entries else GENESIS
+        sig = sign_bytes(self.keys, head.encode()) if self.keys else None
+        export = {
             "alg": "sha256-chain+ed25519",
             "genesis": GENESIS,
-            "count": self.count,
+            "count": len(entries),
             "head": head,
             "head_signature_b64": sig,
             "public_key_b64": self.keys.public_key_b64 if self.keys else None,
-            "entries": self.entries(),
+            "entries": entries,
         }
+        if entries and entries[0]["seq"] > 0:
+            # Older entries were dropped from memory. Sign where the window
+            # starts, so a trimmed chain still verifies but nobody else can
+            # cut entries off the front.
+            base = {"seq": entries[0]["seq"], "prev_hash": entries[0]["prev_hash"]}
+            export["window"] = base
+            if self.keys:
+                export["window_signature_b64"] = sign_bytes(self.keys, _window_bytes(base, head))
+        return export
+
+
+def _window_bytes(window: dict, head: str) -> bytes:
+    return f"window:{window.get('seq')}:{window.get('prev_hash')}:{head}".encode()
 
 
 def verify_chain(entries: Iterable[dict], start_hash: str = GENESIS) -> tuple[bool, Optional[str]]:
@@ -103,11 +118,17 @@ def verify_chain(entries: Iterable[dict], start_hash: str = GENESIS) -> tuple[bo
 def verify_export(export: dict) -> dict:
     """Full check of an exported chain: integrity, head, signature."""
     entries = export.get("entries", [])
-    ok, err = verify_chain(entries)
+    start = GENESIS
+    window = export.get("window")
+    if window and export.get("public_key_b64") and export.get("window_signature_b64"):
+        if verify_bytes(base64.b64decode(export["public_key_b64"]),
+                        _window_bytes(window, str(export.get("head"))),
+                        export["window_signature_b64"]):
+            start = window.get("prev_hash", GENESIS)
+    ok, err = verify_chain(entries, start)
     head_ok = (export.get("head") == (entries[-1]["hash"] if entries else GENESIS))
     sig_ok = False
     if export.get("public_key_b64") and export.get("head_signature_b64"):
-        import base64
         sig_ok = verify_bytes(
             base64.b64decode(export["public_key_b64"]),
             str(export["head"]).encode(),

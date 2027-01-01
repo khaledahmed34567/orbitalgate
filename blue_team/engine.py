@@ -32,7 +32,9 @@ class YamlRule(DetectionPlugin):
         self.spec = spec
         self.rule_id = spec.get("id", "OG-000")
         self.title = spec.get("title", "")
-        self.stage = Stage(spec.get("stage", Stage.INJECTION.value))
+        # `stage: any` files the detection under the stage the event belongs to.
+        self.any_stage = spec.get("stage") == "any"
+        self.stage = Stage.INJECTION if self.any_stage else Stage(spec.get("stage", Stage.INJECTION.value))
         self.severity = spec.get("severity", "medium")
         self.event_types = set(spec.get("event_types", [])) or None
         self.field = spec.get("field", "payload")
@@ -55,7 +57,7 @@ class YamlRule(DetectionPlugin):
         return Detection(
             rule_id=self.rule_id,
             title=self.title,
-            stage=self.stage.value,
+            stage=event.stage if self.any_stage else self.stage.value,
             severity=self.severity,
             event_id=event.id,
             evidence=snippet[:240],
@@ -91,7 +93,7 @@ class RuleEngine:
             {
                 "id": r.rule_id,
                 "title": r.title,
-                "stage": r.stage.value,
+                "stage": "any" if r.any_stage else r.stage.value,
                 "severity": r.severity,
                 "event_types": sorted(r.event_types) if r.event_types else "any",
                 "file": r.source_file,

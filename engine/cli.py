@@ -119,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
 
     run = sub.add_parser("run", help="run the scenario against the target app")
     run.add_argument("--mode", default="both", choices=["both", "vulnerable", "hardened"])
-    run.add_argument("--provider", default=None, choices=["ollama", "gemini"])
+    run.add_argument("--provider", default=None, choices=["ollama", "gemini", "groq"])
     run.add_argument("--out", default="evidence/runs")
     run.add_argument("--json-out", default=None)
     run.add_argument("--rules-dir", default=None,

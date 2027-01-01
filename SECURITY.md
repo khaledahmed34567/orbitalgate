@@ -30,8 +30,10 @@ Nothing here is a generic exploitation framework. The attack targets one endpoin
 * The lab secret is generated locally, stored AES-256-GCM encrypted, and never
   committed: `lab/secrets/*.enc` and `lab/secrets/*.key` are git-ignored, as are
   generated keys and evidence bundles.
-* The deployment build (Render) runs the target app only, in `hardened` mode. It does
-  not run attacks, and it keeps no state on disk.
+* The deployment build (Render) runs the target app only, in `hardened` mode, and keeps
+  no state on disk. Its browser playground runs visitors' documents against a throwaway
+  in-process copy with a fake secret. It makes no network calls and cannot reach the
+  deployment's model key, secret or audit chain.
 
 ## Reporting a problem
 

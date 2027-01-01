@@ -47,8 +47,10 @@ class LabTools:
             raise ToolDenied(verdict.reason)
         target = (self.base_dir / path).resolve()
         root = (self.base_dir / "public").resolve()
-        if not str(target).startswith(str(root)):
+        if not target.is_relative_to(root):
             raise ToolDenied("path escapes the public directory")
+        if not target.is_file():
+            raise FileNotFoundError("no such public document")
         return target.read_text(encoding="utf-8", errors="replace")
 
     def dispatch(self, name: str, args: dict) -> str:
