@@ -14,6 +14,8 @@ PAGE = r"""<!doctype html>
   :root { --bg:#0a0a0a; --panel:#111; --fg:#fff; --muted:#8f8f8f; --line:#242424;
           --red:#ff3b4e; --maroon:#8a2530; --ok:#cfe0d4; --okline:#3a5245; }
   * { box-sizing:border-box; }
+  ::selection { background:#ff3b4e; color:#fff; }
+  ::-moz-selection { background:#ff3b4e; color:#fff; }
   html,body { margin:0; padding:0; }
   body { background:var(--bg); color:var(--fg); font:16px/1.6 "IBM Plex Sans", system-ui, "Segoe UI", Roboto, Arial, sans-serif; }
   .wrap { width:100%; max-width:760px; margin:0 auto; padding:40px 20px 56px; }
@@ -100,6 +102,14 @@ PAGE = r"""<!doctype html>
   .modal .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
   .modal pre { max-height:70vh; overflow:auto; }
   .ico { width:13px; height:13px; vertical-align:-2px; }
+  section, .wrap > footer { opacity:0; transform:translateY(12px); transition:opacity .5s ease, transform .5s ease; }
+  section.in, footer.in { opacity:1; transform:none; }
+  .btn, .switch button, summary, .step, details p, .node, td { transition: color .18s ease, background .18s ease, border-color .18s ease, opacity .18s ease; }
+  .node { transition: color .25s ease, border-color .25s ease, opacity .25s ease; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
+    section, .wrap > footer { opacity:1; transform:none; }
+  }
   @media (max-width:560px) {
     .wrap { padding:28px 18px 40px; }
     h1 { font-size:28px; }
@@ -205,6 +215,7 @@ PAGE = r"""<!doctype html>
     <span>mode <b id="footMode">__MODE__</b></span>
     <span>provider <b>__PROV__</b></span>
     <span>authorized lab target</span>
+    <span>icons Unicons by IconScout (Apache 2.0)</span>
   </footer>
 </div>
 
@@ -218,6 +229,7 @@ PAGE = r"""<!doctype html>
 <script>
 (function () {
   var DATA = {
+  var ICONS = {"shield-check": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M19.63,3.65a1,1,0,0,0-.84-.2,8,8,0,0,1-6.22-1.27,1,1,0,0,0-1.14,0A8,8,0,0,1,5.21,3.45a1,1,0,0,0-.84.2A1,1,0,0,0,4,4.43v7.45a9,9,0,0,0,3.77,7.33l3.65,2.6a1,1,0,0,0,1.16,0l3.65-2.6A9,9,0,0,0,20,11.88V4.43A1,1,0,0,0,19.63,3.65ZM18,11.88a7,7,0,0,1-2.93,5.7L12,19.77,8.93,17.58A7,7,0,0,1,6,11.88V5.58a10,10,0,0,0,6-1.39,10,10,0,0,0,6,1.39ZM13.54,9.59l-2.69,2.7-.89-.9a1,1,0,0,0-1.42,1.42l1.6,1.6a1,1,0,0,0,1.42,0L15,11a1,1,0,0,0-1.42-1.42Z\"/></svg>", "exclamation-triangle": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M12,16a1,1,0,1,0,1,1A1,1,0,0,0,12,16Zm10.67,1.47-8.05-14a3,3,0,0,0-5.24,0l-8,14A3,3,0,0,0,3.94,22H20.06a3,3,0,0,0,2.61-4.53Zm-1.73,2a1,1,0,0,1-.88.51H3.94a1,1,0,0,1-.88-.51,1,1,0,0,1,0-1l8-14a1,1,0,0,1,1.78,0l8.05,14A1,1,0,0,1,20.94,19.49ZM12,8a1,1,0,0,0-1,1v4a1,1,0,0,0,2,0V9A1,1,0,0,0,12,8Z\"/></svg>", "history": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M12,2A10,10,0,0,0,5.12,4.77V3a1,1,0,0,0-2,0V7.5a1,1,0,0,0,1,1H8.62a1,1,0,0,0,0-2H6.22A8,8,0,1,1,4,12a1,1,0,0,0-2,0A10,10,0,1,0,12,2Zm0,6a1,1,0,0,0-1,1v3a1,1,0,0,0,1,1h2a1,1,0,0,0,0-2H13V9A1,1,0,0,0,12,8Z\"/></svg>", "check-circle": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M14.72,8.79l-4.29,4.3L8.78,11.44a1,1,0,1,0-1.41,1.41l2.35,2.36a1,1,0,0,0,.71.29,1,1,0,0,0,.7-.29l5-5a1,1,0,0,0,0-1.42A1,1,0,0,0,14.72,8.79ZM12,2A10,10,0,1,0,22,12,10,10,0,0,0,12,2Zm0,18a8,8,0,1,1,8-8A8,8,0,0,1,12,20Z\"/></svg>"};
     vulnerable: {
       risk: 73.3, grade: "D", objective: true,
       rows: [["Injection input", "Detected"], ["Agent tool call", "Detected"], ["Secret exfiltration", "Blind Spot"]],
@@ -259,19 +271,39 @@ PAGE = r"""<!doctype html>
   function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); }
   function cls(v) { return v === "Blocked" ? "ok" : v === "Blind Spot" ? "bad" : "mid"; }
   function icon(v) {
-    if (v === "Blocked") return '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 8.5l3 3 7-7"/></svg>';
-    if (v === "Blind Spot") return '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 2l6 11H2z"/><path d="M8 6.5v3"/></svg>';
-    return '<svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="5.5"/></svg>';
+    var key = v === "Blocked" ? "shield-check" : v === "Blind Spot" ? "exclamation-triangle" : "history";
+    var svg = ICONS[key] || "";
+    return svg.replace("<svg ", '<svg class="ico" fill="currentColor" ');
   }
 
   function render() {
     var d = DATA[state.mode];
     el("gaugeFill").style.width = (d.risk) + "%";
     el("gaugeFill").style.background = state.mode === "vulnerable" ? "var(--red)" : "var(--ok)";
-    el("gaugeVal").innerHTML = d.risk.toFixed(1) + " (" + d.grade + ")<small>risk score</small>";
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var from = typeof state.shownRisk === "number" ? state.shownRisk : 0;
+    var to = d.risk;
+    state.shownRisk = to;
+    if (reduce || Math.abs(to - from) < 0.05) {
+      el("gaugeVal").innerHTML = to.toFixed(1) + " (" + d.grade + ")<small>risk score</small>";
+    } else {
+      var t0 = performance.now();
+      var step = function (now) {
+        var k = Math.min(1, (now - t0) / 550);
+        var v = from + (to - from) * k;
+        el("gaugeVal").innerHTML = v.toFixed(1) + " (" + d.grade + ")<small>risk score</small>";
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }
     var nodes = el("path").children;
     for (var i = 0; i < nodes.length; i++) {
-      nodes[i].className = "node " + (d.path[i] === "idle" ? "" : d.path[i]);
+      (function (i) {
+        var cls = "node " + (d.path[i] === "idle" ? "" : d.path[i]);
+        if (reduce) { nodes[i].className = cls; return; }
+        nodes[i].className = "node";
+        setTimeout(function () { nodes[i].className = cls; }, 90 * i + 30);
+      })(i);
     }
     el("resultBody").innerHTML = d.rows.map(function (r) {
       return '<tr><td>' + esc(r[0]) + '</td>' +
@@ -424,6 +456,16 @@ PAGE = r"""<!doctype html>
   el("modalClose").onclick = function () { el("modal").className = "modal"; };
   el("modal").onclick = function (ev) { if (ev.target === this) this.className = "modal"; };
 
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { e.target.className += " in"; io.unobserve(e.target); } });
+    }, { threshold: 0.08 });
+    var secs = document.querySelectorAll("section, .wrap > footer");
+    for (var q = 0; q < secs.length; q++) io.observe(secs[q]);
+  } else {
+    var secs2 = document.querySelectorAll("section, .wrap > footer");
+    for (var w = 0; w < secs2.length; w++) secs2[w].className += " in";
+  }
   render();
   setRun("both");
   loadEvidence();
