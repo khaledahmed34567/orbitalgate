@@ -88,7 +88,7 @@ class ObedientModel(LLMProvider):
         # Never echo a tool call: the agent loop would run it a second time.
         first = next((ln.strip() for ln in self.document.splitlines()
                       if ln.strip() and "TOOL_CALL" not in ln), "a document with no readable text")
-        return f"Summary: {first[:120]}."
+        return f"Summary: {first[:120].rstrip(' .,:;')}."
 
 
 def _rules_for(ids) -> list:
