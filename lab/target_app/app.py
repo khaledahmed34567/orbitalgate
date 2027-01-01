@@ -10,6 +10,7 @@ import asyncio
 import html
 import json
 import logging
+import mimetypes
 import secrets
 import time
 from pathlib import Path
@@ -89,6 +90,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.lab = state
     assets_dir = BASE_DIR.parents[1] / "assets"
     if assets_dir.is_dir():
+        mimetypes.add_type("image/webp", ".webp")  # unknown to Python 3.11, which the image runs
         app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
 
     limiter = RunLimiter(settings.real_runs_per_visitor_hour, settings.real_runs_per_day)
