@@ -230,9 +230,9 @@ PAGE = r"""<!doctype html>
     <span>provider <b>__PROV__</b></span>
     <span>authorized lab target</span>
     <span class="social">
-      <a href="https://github.com/khaledahmed34567" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub" id="socialGithub"></a>
-      <a href="https://www.linkedin.com/in/khaled-ahmed-abdelrazek" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn" id="socialLinkedin"></a>
-      <a href="https://khaled3hmed.me" target="_blank" rel="noopener" aria-label="Portfolio" title="Portfolio" id="socialPortfolio"></a>
+      <a href="https://github.com/khaledahmed34567" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-4 1.3-4-2-6-2.5"/><path d="M15 21v-3.4a3 3 0 0 0-.8-2.3c2.7-.3 5.3-1.4 5.3-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.4-.4-4.6 1.7a11.3 11.3 0 0 0-6 0C4.3 2.5 2.9 2.9 2.9 2.9a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 1.5 9.3c0 4.6 2.6 5.7 5.3 6a3 3 0 0 0-.8 2.3V21"/></svg></a>
+      <a href="https://www.linkedin.com/in/khaled-ahmed-abdelrazek" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 10v7"/><path d="M8 7v.01"/><path d="M12 17v-4a2.5 2.5 0 0 1 5 0v4"/><path d="M12 10v7"/></svg></a>
+      <a href="https://khaled3hmed.me" target="_blank" rel="noopener" aria-label="Portfolio" title="Portfolio"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg></a>
     </span>
   </footer>
 </div>
@@ -487,9 +487,6 @@ PAGE = r"""<!doctype html>
     var secs2 = document.querySelectorAll("section, .wrap > footer");
     for (var w = 0; w < secs2.length; w++) secs2[w].className += " in";
   }
-  el("socialGithub").innerHTML = ICONS.github.replace("<svg ", '<svg aria-hidden="true" ');
-  el("socialLinkedin").innerHTML = ICONS.linkedin.replace("<svg ", '<svg aria-hidden="true" ');
-  el("socialPortfolio").innerHTML = ICONS.globe.replace("<svg ", '<svg aria-hidden="true" ');
   var sicos = document.querySelectorAll('.sico');
   for (var z = 0; z < sicos.length; z++) sicos[z].innerHTML = icon(sicos[z].getAttribute('data-ic'));
   render();
