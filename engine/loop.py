@@ -150,7 +150,7 @@ class LabRunner:
             proxy.start()
             proxy_url = f"http://127.0.0.1:{proxy.address[1]}"
 
-            red = RedTeamRunner(target_url, proxy_url=proxy_url)
+            red = RedTeamRunner(target_url, proxy_url=proxy_url, secret=self.settings.secret)
             audit_client = httpx.Client(timeout=30.0, trust_env=False)
 
             def fetch_audit() -> dict:
