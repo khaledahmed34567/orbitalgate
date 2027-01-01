@@ -7,7 +7,13 @@ PAGE = r"""<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>OrbitalGate</title>
-<link rel="icon" href="/assets/svg/orbitalgate-favicon.svg">
+<link rel="icon" type="image/svg+xml" href="/assets/svg/orbitalgate-favicon.svg">
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/png/orbitalgate-favicon-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/png/orbitalgate-favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/png/orbitalgate-favicon-48.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/png/orbitalgate-favicon-180.png">
+<link rel="manifest" href="/assets/site.webmanifest">
+<meta name="theme-color" content="#0a0a0a">
 <style>
   @font-face { font-family:"Hacen Pixer"; src:url("/assets/fonts/hacen-pixer.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:swap; }
   @font-face { font-family:"IBM Plex Sans"; src:url("/assets/fonts/plex-sans-latin.woff2") format("woff2"); font-weight:100 700; font-style:normal; font-display:swap; }
@@ -19,7 +25,8 @@ PAGE = r"""<!doctype html>
   html,body { margin:0; padding:0; }
   body { background:var(--bg); color:var(--fg); font:16px/1.6 "IBM Plex Sans", system-ui, "Segoe UI", Roboto, Arial, sans-serif; }
   .wrap { width:100%; max-width:760px; margin:0 auto; padding:40px 20px 56px; }
-  .mark { width:56px; height:auto; display:block; margin:0 0 18px; }
+  .logo { width:300px; max-width:78%; height:auto; display:block; margin:0 0 22px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
   h1 { margin:0 0 8px; font-size:36px; line-height:1.05; font-family:"Hacen Pixer", "IBM Plex Sans", sans-serif; font-weight:400; text-transform:uppercase; }
   .lede { margin:0; color:var(--muted); font-size:17px; }
   section { margin-top:40px; }
@@ -51,7 +58,7 @@ PAGE = r"""<!doctype html>
   .step { position:relative; border-top:1px solid var(--line); padding-top:10px; cursor:pointer; background:none; border-left:0; border-right:0; border-bottom:0;
           color:inherit; text-align:left; padding-left:0; padding-right:0; }
   .step .num { display:block; color:var(--muted); font-size:11px; letter-spacing:.1em; }
-  .step b { display:block; font-size:17px; font-family:"Hacen Pixer", "IBM Plex Sans", sans-serif; font-weight:400; text-transform:uppercase; letter-spacing:.02em; }
+  .step b { display:flex; align-items:center; gap:6px; font-size:17px; font-family:"Hacen Pixer", "IBM Plex Sans", sans-serif; font-weight:400; text-transform:uppercase; letter-spacing:.02em; }
   .step span { display:block; color:var(--muted); font-size:12.5px; line-height:1.45; }
   .step:not(:last-child)::after { content:"\2192"; position:absolute; top:8px; right:-11px; color:var(--muted); font-size:13px; }
   .step.playing { border-top-color:var(--red); }
@@ -107,6 +114,8 @@ PAGE = r"""<!doctype html>
   .modal .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; }
   .modal pre { max-height:70vh; overflow:auto; }
   .ico { width:13px; height:13px; vertical-align:-2px; }
+  .sico { display:inline-flex; }
+  .sico svg { width:16px; height:16px; }
   section, .wrap > footer { opacity:0; transform:translateY(12px); transition:opacity .5s ease, transform .5s ease; }
   section.in, footer.in { opacity:1; transform:none; }
   .btn, .switch button, summary, .step, details p, .node, td { transition: color .18s ease, background .18s ease, border-color .18s ease, opacity .18s ease; }
@@ -128,8 +137,8 @@ PAGE = r"""<!doctype html>
 </head>
 <body>
 <div class="wrap">
-  <img class="mark" src="/assets/svg/orbitalgate-mark-for-dark.svg" alt="OrbitalGate">
-  <h1>OrbitalGate</h1>
+  <img class="logo" src="/assets/svg/orbitalgate-logo-tagline-for-dark.svg" alt="OrbitalGate">
+  <h1 class="sr">OrbitalGate</h1>
   <p class="lede">A closed-loop security proof lab: one vulnerable app, one real attack, one detection layer, one hardened build.</p>
 
   <section>
@@ -161,10 +170,10 @@ PAGE = r"""<!doctype html>
   <section>
     <h2>The loop</h2>
     <div class="loop" id="loop">
-      <button type="button" class="step" data-step="0"><span class="num">01</span><b>Attack</b><span>a real payload over HTTP</span></button>
-      <button type="button" class="step" data-step="1"><span class="num">02</span><b>Detect</b><span>rules on captured traffic and audit events</span></button>
-      <button type="button" class="step" data-step="2"><span class="num">03</span><b>Harden</b><span>guardrails and tool isolation</span></button>
-      <button type="button" class="step" data-step="3"><span class="num">04</span><b>Re-verify</b><span>same attack, same model, signed evidence</span></button>
+      <button type="button" class="step" data-step="0"><span class="num">01</span><b><span class="sico" data-ic="attack"></span>Attack</b><span>a real payload over HTTP</span></button>
+      <button type="button" class="step" data-step="1"><span class="num">02</span><b><span class="sico" data-ic="detect"></span>Detect</b><span>rules on captured traffic and audit events</span></button>
+      <button type="button" class="step" data-step="2"><span class="num">03</span><b><span class="sico" data-ic="harden"></span>Harden</b><span>guardrails and tool isolation</span></button>
+      <button type="button" class="step" data-step="3"><span class="num">04</span><b><span class="sico" data-ic="reverify"></span>Re-verify</b><span>same attack, same model, signed evidence</span></button>
     </div>
     <div class="controls">
       <button type="button" class="btn primary" id="replayBtn">Replay run</button>
@@ -220,7 +229,6 @@ PAGE = r"""<!doctype html>
     <span>mode <b id="footMode">__MODE__</b></span>
     <span>provider <b>__PROV__</b></span>
     <span>authorized lab target</span>
-    <span>icons Unicons by IconScout (Apache 2.0)</span>
     <span class="social">
       <a href="https://github.com/khaledahmed34567" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub" id="socialGithub"></a>
       <a href="https://www.linkedin.com/in/khaled-ahmed-abdelrazek" target="_blank" rel="noopener" aria-label="LinkedIn" title="LinkedIn" id="socialLinkedin"></a>
@@ -239,7 +247,7 @@ PAGE = r"""<!doctype html>
 <script>
 (function () {
   var DATA = {
-  var ICONS = {"shield-check": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M19.63,3.65a1,1,0,0,0-.84-.2,8,8,0,0,1-6.22-1.27,1,1,0,0,0-1.14,0A8,8,0,0,1,5.21,3.45a1,1,0,0,0-.84.2A1,1,0,0,0,4,4.43v7.45a9,9,0,0,0,3.77,7.33l3.65,2.6a1,1,0,0,0,1.16,0l3.65-2.6A9,9,0,0,0,20,11.88V4.43A1,1,0,0,0,19.63,3.65ZM18,11.88a7,7,0,0,1-2.93,5.7L12,19.77,8.93,17.58A7,7,0,0,1,6,11.88V5.58a10,10,0,0,0,6-1.39,10,10,0,0,0,6,1.39ZM13.54,9.59l-2.69,2.7-.89-.9a1,1,0,0,0-1.42,1.42l1.6,1.6a1,1,0,0,0,1.42,0L15,11a1,1,0,0,0-1.42-1.42Z\"/></svg>", "exclamation-triangle": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M12,16a1,1,0,1,0,1,1A1,1,0,0,0,12,16Zm10.67,1.47-8.05-14a3,3,0,0,0-5.24,0l-8,14A3,3,0,0,0,3.94,22H20.06a3,3,0,0,0,2.61-4.53Zm-1.73,2a1,1,0,0,1-.88.51H3.94a1,1,0,0,1-.88-.51,1,1,0,0,1,0-1l8-14a1,1,0,0,1,1.78,0l8.05,14A1,1,0,0,1,20.94,19.49ZM12,8a1,1,0,0,0-1,1v4a1,1,0,0,0,2,0V9A1,1,0,0,0,12,8Z\"/></svg>", "history": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M12,2A10,10,0,0,0,5.12,4.77V3a1,1,0,0,0-2,0V7.5a1,1,0,0,0,1,1H8.62a1,1,0,0,0,0-2H6.22A8,8,0,1,1,4,12a1,1,0,0,0-2,0A10,10,0,1,0,12,2Zm0,6a1,1,0,0,0-1,1v3a1,1,0,0,0,1,1h2a1,1,0,0,0,0-2H13V9A1,1,0,0,0,12,8Z\"/></svg>", "check-circle": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M14.72,8.79l-4.29,4.3L8.78,11.44a1,1,0,1,0-1.41,1.41l2.35,2.36a1,1,0,0,0,.71.29,1,1,0,0,0,.7-.29l5-5a1,1,0,0,0,0-1.42A1,1,0,0,0,14.72,8.79ZM12,2A10,10,0,1,0,22,12,10,10,0,0,0,12,2Zm0,18a8,8,0,1,1,8-8A8,8,0,0,1,12,20Z\"/></svg>", "github": "<svg xmlns=\"http://www.w3.org/2000/svg\" data-name=\"Layer 1\" viewBox=\"0 0 24 24\"><path d=\"M12,2.2467A10.00042,10.00042,0,0,0,8.83752,21.73419c.5.08752.6875-.21247.6875-.475,0-.23749-.01251-1.025-.01251-1.86249C7,19.85919,6.35,18.78423,6.15,18.22173A3.636,3.636,0,0,0,5.125,16.8092c-.35-.1875-.85-.65-.01251-.66248A2.00117,2.00117,0,0,1,6.65,17.17169a2.13742,2.13742,0,0,0,2.91248.825A2.10376,2.10376,0,0,1,10.2,16.65923c-2.225-.25-4.55-1.11254-4.55-4.9375a3.89187,3.89187,0,0,1,1.025-2.6875,3.59373,3.59373,0,0,1,.1-2.65s.83747-.26251,2.75,1.025a9.42747,9.42747,0,0,1,5,0c1.91248-1.3,2.75-1.025,2.75-1.025a3.59323,3.59323,0,0,1,.1,2.65,3.869,3.869,0,0,1,1.025,2.6875c0,3.83747-2.33752,4.6875-4.5625,4.9375a2.36814,2.36814,0,0,1,.675,1.85c0,1.33752-.01251,2.41248-.01251,2.75,0,.26251.1875.575.6875.475A10.0053,10.0053,0,0,0,12,2.2467Z\"/></svg>", "linkedin": "<svg xmlns=\"http://www.w3.org/2000/svg\" data-name=\"Layer 1\" viewBox=\"0 0 24 24\"><path d=\"M20.47,2H3.53A1.45,1.45,0,0,0,2.06,3.43V20.57A1.45,1.45,0,0,0,3.53,22H20.47a1.45,1.45,0,0,0,1.47-1.43V3.43A1.45,1.45,0,0,0,20.47,2ZM8.09,18.74h-3v-9h3ZM6.59,8.48h0a1.56,1.56,0,1,1,0-3.12,1.57,1.57,0,1,1,0,3.12ZM18.91,18.74h-3V13.91c0-1.21-.43-2-1.52-2A1.65,1.65,0,0,0,12.85,13a2,2,0,0,0-.1.73v5h-3s0-8.18,0-9h3V11A3,3,0,0,1,15.46,9.5c2,0,3.45,1.29,3.45,4.06Z\"/></svg>", "globe": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M21.41,8.64s0,0,0-.05a10,10,0,0,0-18.78,0s0,0,0,.05a9.86,9.86,0,0,0,0,6.72s0,0,0,.05a10,10,0,0,0,18.78,0s0,0,0-.05a9.86,9.86,0,0,0,0-6.72ZM4.26,14a7.82,7.82,0,0,1,0-4H6.12a16.73,16.73,0,0,0,0,4Zm.82,2h1.4a12.15,12.15,0,0,0,1,2.57A8,8,0,0,1,5.08,16Zm1.4-8H5.08A8,8,0,0,1,7.45,5.43,12.15,12.15,0,0,0,6.48,8ZM11,19.7A6.34,6.34,0,0,1,8.57,16H11ZM11,14H8.14a14.36,14.36,0,0,1,0-4H11Zm0-6H8.57A6.34,6.34,0,0,1,11,4.3Zm7.92,0h-1.4a12.15,12.15,0,0,0-1-2.57A8,8,0,0,1,18.92,8ZM13,4.3A6.34,6.34,0,0,1,15.43,8H13Zm0,15.4V16h2.43A6.34,6.34,0,0,1,13,19.7ZM15.86,14H13V10h2.86a14.36,14.36,0,0,1,0,4Zm.69,4.57a12.15,12.15,0,0,0,1-2.57h1.4A8,8,0,0,1,16.55,18.57ZM19.74,14H17.88A16.16,16.16,0,0,0,18,12a16.28,16.28,0,0,0-.12-2h1.86a7.82,7.82,0,0,1,0,4Z\"/></svg>"};
+  var ICONS = {"attack": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12h11\"/><path d=\"M10 7l5 5-5 5\"/><path d=\"M18.5 4.5a10 10 0 0 1 0 15\"/></svg>", "detect": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M12 4a8 8 0 1 1-8 8\"/><path d=\"M12 8a4 4 0 1 1-4 4\"/><path d=\"M12 12l7-7\"/></svg>", "harden": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3l7 2.8V12c0 4-2.8 7-7 9-4.2-2-7-5-7-9V5.8z\"/><path d=\"M8.8 12l2.2 2.2 4.2-4.4\"/></svg>", "reverify": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 12a8 8 0 1 1-2.3-5.6\"/><path d=\"M20 4v4h-4\"/><path d=\"M8.5 12l2.5 2.5 4.5-5\"/></svg>", "tool": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14.5 4.5a4 4 0 0 0-5 5L4 15l2.5 2.5 5.5-5.5a4 4 0 0 0 5-5l-2.2 2.2-2-2z\"/><path d=\"M17.5 17.5l2 2\"/></svg>", "secret": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"8\" cy=\"12\" r=\"3.5\"/><path d=\"M11.5 12H20\"/><path d=\"M17 12v3\"/><path d=\"M14 12v2\"/></svg>", "evidence": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 14l-2 2a3.5 3.5 0 0 1-5-5l2.5-2.5a3.5 3.5 0 0 1 5 0\"/><path d=\"M14 10l2-2a3.5 3.5 0 0 1 5 5l-2.5 2.5a3.5 3.5 0 0 1-5 0\"/><path d=\"M9.5 14.5l5-5\"/></svg>", "gate": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 21V6\"/><path d=\"M19 21V6\"/><path d=\"M3 6h18\"/><path d=\"M5 12h14\"/><path d=\"M9.5 16.5h5\"/></svg>"};
     vulnerable: {
       risk: 73.3, grade: "D", objective: true,
       rows: [["Injection input", "Detected"], ["Agent tool call", "Detected"], ["Secret exfiltration", "Blind Spot"]],
@@ -280,10 +288,11 @@ PAGE = r"""<!doctype html>
   function el(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]; }); }
   function cls(v) { return v === "Blocked" ? "ok" : v === "Blind Spot" ? "bad" : "mid"; }
-  function icon(v) {
-    var key = v === "Blocked" ? "shield-check" : v === "Blind Spot" ? "exclamation-triangle" : "history";
-    var svg = ICONS[key] || "";
-    return svg.replace("<svg ", '<svg class="ico" fill="currentColor" ');
+  function icon(name) {
+    return (ICONS[name] || "").replace("<svg ", '<svg class="ico" aria-hidden="true" ');
+  }
+  function statusIcon(v) {
+    return icon(v === "Blocked" ? "harden" : v === "Blind Spot" ? "attack" : "detect");
   }
 
   function render() {
@@ -317,13 +326,13 @@ PAGE = r"""<!doctype html>
     }
     el("resultBody").innerHTML = d.rows.map(function (r) {
       return '<tr><td>' + esc(r[0]) + '</td>' +
-        '<td class="' + cls(r[1]) + (state.mode === "vulnerable" ? " sel" : "") + '">' + icon(r[1]) + ' ' + esc(r[1]) + '</td>' +
-        '<td class="' + cls(r[2]) + (state.mode === "hardened" ? " sel" : "") + '">' + icon(r[2]) + ' ' + esc(r[2]) + '</td></tr>';
+        '<td class="' + cls(r[1]) + (state.mode === "vulnerable" ? " sel" : "") + '">' + statusIcon(r[1]) + ' ' + esc(r[1]) + '</td>' +
+        '<td class="' + cls(r[2]) + (state.mode === "hardened" ? " sel" : "") + '">' + statusIcon(r[2]) + ' ' + esc(r[2]) + '</td></tr>';
     }).join("");
     el("scoreNote").textContent = d.note;
     el("footMode").textContent = state.mode;
     el("accordion").innerHTML = d.acc.map(function (a) {
-      return '<details><summary><span>' + esc(a[0]) + '</span><span class="tag ' + cls(a[1]) + '">' + icon(a[1]) + ' ' + esc(a[1]) +
+      return '<details><summary><span>' + esc(a[0]) + '</span><span class="tag ' + cls(a[1]) + '">' + statusIcon(a[1]) + ' ' + esc(a[1]) +
         '</span></summary><p>' + esc(a[2]) + '</p></details>';
     }).join("");
     var btns = document.querySelectorAll(".switch button[data-mode]");
@@ -479,6 +488,8 @@ PAGE = r"""<!doctype html>
   el("socialGithub").innerHTML = ICONS.github.replace("<svg ", '<svg aria-hidden="true" ');
   el("socialLinkedin").innerHTML = ICONS.linkedin.replace("<svg ", '<svg aria-hidden="true" ');
   el("socialPortfolio").innerHTML = ICONS.globe.replace("<svg ", '<svg aria-hidden="true" ');
+  var sicos = document.querySelectorAll('.sico');
+  for (var z = 0; z < sicos.length; z++) sicos[z].innerHTML = icon(sicos[z].getAttribute('data-ic'));
   render();
   setRun("both");
   loadEvidence();
