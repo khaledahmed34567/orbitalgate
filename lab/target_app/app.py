@@ -214,6 +214,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 <title>OrbitalGate</title>
 <link rel="icon" href="/assets/svg/orbitalgate-logo-stacked-for-light.svg">
 <style>
+  @font-face {{ font-family:"Hacen Pixer"; src:url("/assets/fonts/hacen-pixer.ttf") format("truetype"); font-weight:400; font-style:normal; font-display:swap; }}
   @font-face {{ font-family:"IBM Plex Sans"; src:url("/assets/fonts/plex-sans-latin.woff2") format("woff2"); font-weight:100 700; font-style:normal; font-display:swap; }}
   :root {{ --bg:#0a0a0a; --fg:#ffffff; --muted:#8f8f8f; --line:#242424; --red:#ff3b4e; }}
   * {{ box-sizing:border-box; }}
@@ -221,14 +222,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
   body {{ background:var(--bg); color:var(--fg); font:16px/1.6 "IBM Plex Sans", system-ui, "Segoe UI", Roboto, Arial, sans-serif; }}
   .wrap {{ width:100%; max-width:720px; margin:0 auto; padding:40px 20px 56px; }}
   .logo {{ width:200px; max-width:60%; height:auto; display:block; margin:0 0 24px; }}
-  h1 {{ margin:0 0 8px; font-size:34px; line-height:1.1; letter-spacing:-.02em; }}
+  h1 {{ margin:0 0 8px; font-size:34px; line-height:1.1; letter-spacing:-.02em; font-family:"Hacen Pixer", "IBM Plex Sans", sans-serif; font-weight:400; text-transform:uppercase; }}
   .lede {{ margin:0; color:var(--muted); font-size:17px; }}
   section {{ margin-top:40px; }}
   h2 {{ margin:0 0 12px; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:600; }}
   p {{ margin:0 0 12px; }}
   .loop {{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }}
   .step {{ border-top:2px solid var(--line); padding-top:10px; }}
-  .step b {{ display:block; font-size:15px; }}
+  .step b {{ display:block; font-size:17px; font-family:"Hacen Pixer", "IBM Plex Sans", sans-serif; font-weight:400; text-transform:uppercase; letter-spacing:.02em; }}
   .step span {{ display:block; color:var(--muted); font-size:12.5px; line-height:1.45; }}
   .step:last-child {{ border-top-color:var(--red); }}
   table {{ width:100%; border-collapse:collapse; font-size:15px; }}
