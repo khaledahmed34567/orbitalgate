@@ -116,13 +116,13 @@ PAGE = r"""<!doctype html>
   .ico { width:13px; height:13px; vertical-align:-2px; }
   .sico { display:inline-flex; }
   .sico svg { width:16px; height:16px; }
-  section, .wrap > footer { opacity:0; transform:translateY(12px); transition:opacity .5s ease, transform .5s ease; }
-  section.in, footer.in { opacity:1; transform:none; }
+  html.js section, html.js .wrap > footer { opacity:0; transform:translateY(12px); transition:opacity .5s ease, transform .5s ease; }
+  html.js section.in, html.js footer.in { opacity:1; transform:none; }
   .btn, .switch button, summary, .step, details p, .node, td { transition: color .18s ease, background .18s ease, border-color .18s ease, opacity .18s ease; }
   .node { transition: color .25s ease, border-color .25s ease, opacity .25s ease; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; }
-    section, .wrap > footer { opacity:1; transform:none; }
+    html.js section, html.js .wrap > footer { opacity:1; transform:none; }
   }
   @media (max-width:560px) {
     .wrap { padding:28px 18px 40px; }
@@ -246,6 +246,8 @@ PAGE = r"""<!doctype html>
 
 <script>
 (function () {
+  try {
+  document.documentElement.classList.add("js");
   var ICONS = {"attack": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 12h11\"/><path d=\"M10 7l5 5-5 5\"/><path d=\"M18.5 4.5a10 10 0 0 1 0 15\"/></svg>", "detect": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"2\"/><path d=\"M12 4a8 8 0 1 1-8 8\"/><path d=\"M12 8a4 4 0 1 1-4 4\"/><path d=\"M12 12l7-7\"/></svg>", "harden": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3l7 2.8V12c0 4-2.8 7-7 9-4.2-2-7-5-7-9V5.8z\"/><path d=\"M8.8 12l2.2 2.2 4.2-4.4\"/></svg>", "reverify": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 12a8 8 0 1 1-2.3-5.6\"/><path d=\"M20 4v4h-4\"/><path d=\"M8.5 12l2.5 2.5 4.5-5\"/></svg>", "tool": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14.5 4.5a4 4 0 0 0-5 5L4 15l2.5 2.5 5.5-5.5a4 4 0 0 0 5-5l-2.2 2.2-2-2z\"/><path d=\"M17.5 17.5l2 2\"/></svg>", "secret": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"8\" cy=\"12\" r=\"3.5\"/><path d=\"M11.5 12H20\"/><path d=\"M17 12v3\"/><path d=\"M14 12v2\"/></svg>", "evidence": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 14l-2 2a3.5 3.5 0 0 1-5-5l2.5-2.5a3.5 3.5 0 0 1 5 0\"/><path d=\"M14 10l2-2a3.5 3.5 0 0 1 5 5l-2.5 2.5a3.5 3.5 0 0 1-5 0\"/><path d=\"M9.5 14.5l5-5\"/></svg>", "gate": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 21V6\"/><path d=\"M19 21V6\"/><path d=\"M3 6h18\"/><path d=\"M5 12h14\"/><path d=\"M9.5 16.5h5\"/></svg>"};
   var DATA = {
     vulnerable: {
@@ -493,6 +495,7 @@ PAGE = r"""<!doctype html>
   render();
   setRun("both");
   loadEvidence();
+} catch (e) { document.documentElement.classList.remove("js"); }
 })();
 </script>
 </body>
