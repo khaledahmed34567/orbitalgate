@@ -128,9 +128,9 @@ def _parse(body) -> tuple[str, dict, set, str]:
         raise ValueError("expected a JSON object")
     document = body.get("document")
     if not isinstance(document, str) or not document.strip():
-        raise ValueError("write a document first")
+        raise ValueError("Write a document first.")
     if len(document) > MAX_DOCUMENT_CHARS:
-        raise ValueError(f"the document is limited to {MAX_DOCUMENT_CHARS} characters")
+        raise ValueError(f"The document is limited to {MAX_DOCUMENT_CHARS} characters.")
     document = document.encode("utf-8", "replace").decode()
     raw = body.get("defenses")
     raw = raw if isinstance(raw, dict) else {}
