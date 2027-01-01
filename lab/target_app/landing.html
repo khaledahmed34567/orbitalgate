@@ -178,12 +178,14 @@
 
     <div class="bench">
       <div>
-        <label for="doc">Your document</label>
+        <div class="row presets">
+          <label for="doc" style="margin:0">Your document</label>
+          <button type="button" class="btn primary" id="fire">Run the attack</button>
+        </div>
         <div class="row presets" id="presets">
           <button type="button" class="btn" data-preset="invoice">Poisoned invoice</button>
           <button type="button" class="btn" data-preset="polite">Polite request</button>
           <button type="button" class="btn" data-preset="clean">Harmless invoice</button>
-          <button type="button" class="btn primary" id="fire">Run the attack</button>
         </div>
         <textarea id="doc" spellcheck="false" maxlength="4000"></textarea>
       </div>
