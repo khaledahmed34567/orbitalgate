@@ -1,0 +1,37 @@
+name: render-deploy
+
+# Auto-deploy: every push to main triggers a Render deploy via the service's deploy hook.
+# The hook URL lives in the RENDER_DEPLOY_HOOK repository secret, never in this file.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: render-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  trigger-render:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call the Render deploy hook
+        env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          set -euo pipefail
+          if [ -z "${HOOK:-}" ]; then
+            echo "RENDER_DEPLOY_HOOK secret is not set"; exit 1
+          fi
+          code=$(curl -sS -o /tmp/render.out -w '%{http_code}' -X POST "$HOOK")
+          echo "Render deploy hook returned HTTP $code"
+          head -c 500 /tmp/render.out || true
+          echo
+          case "$code" in
+            200|201|202) echo "deploy triggered";;
+            *) echo "deploy hook call failed"; exit 1;;
+          esac
