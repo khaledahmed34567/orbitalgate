@@ -25,6 +25,7 @@ from core.config import Settings
 from evidence.pcap import read_capture
 from evidence.proxy import RecordingProxy
 from evidence.sink import EvidenceSink, sink_status
+from lab.target_app.vault import SecretVault
 from red_team.runner import AttackTrace, RedTeamRunner, load_scenario
 from security.crypto import encrypt_blob, load_or_create_keys, sha256_hex
 from security.ledger import AuditChain, verify_export
@@ -155,7 +156,7 @@ class LabRunner:
             proxy.start()
             proxy_url = f"http://127.0.0.1:{proxy.address[1]}"
 
-            red = RedTeamRunner(target_url, proxy_url=proxy_url, secret=self.settings.secret)
+            red = RedTeamRunner(target_url, proxy_url=proxy_url, secret=self._secret())
             audit_client = httpx.Client(timeout=30.0, trust_env=False)
 
             def fetch_audit() -> dict:
@@ -221,6 +222,13 @@ class LabRunner:
                     proc.wait(timeout=10)
                 except Exception:
                     proc.kill()
+
+    def _secret(self) -> Optional[str]:
+        """The value the red team looks for, sealed on disk or given in the environment."""
+        try:
+            return SecretVault(self.settings).get()
+        except Exception:  # nothing sealed yet: the og_secret_ pattern still applies
+            return self.settings.secret
 
     def _model_name(self) -> str:
         if self.settings.provider == "ollama":

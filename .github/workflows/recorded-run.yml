@@ -1,0 +1,67 @@
+# Both attacks on both builds with a large hosted model. Started by hand:
+# Actions -> recorded-run -> Run workflow. Needs the repository secret GROQ_API_KEY.
+name: recorded-run
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Groq model
+        default: qwen/qwen3.8-27b
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ORBITALGATE_PROVIDER: groq
+      GROQ_MODEL: ${{ inputs.model }}
+      ORBITALGATE_GROQ_RETRIES: "4"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: check that the key is there
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          if [ -z "$GROQ_API_KEY" ]; then
+            echo "::error::Add the repository secret GROQ_API_KEY first (Settings, Secrets and variables, Actions)."
+            exit 1
+          fi
+
+      - run: pip install -r requirements.txt
+
+      - name: seal the lab secret
+        run: python scripts/seal_secret.py
+
+      - name: attack both builds
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: python -m engine.cli run --scenario all --out evidence/runs --json-out results.json
+
+      - name: verify the evidence
+        run: |
+          for RUN_DIR in evidence/runs/*/; do
+            python scripts/verify_evidence.py "$RUN_DIR"
+          done
+
+      - name: summary
+        run: python scripts/summarise_run.py results.json "$GROQ_MODEL" | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recorded-run
+          path: |
+            evidence/runs/
+            results.json
+          retention-days: 30

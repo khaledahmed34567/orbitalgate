@@ -318,7 +318,11 @@ code.
 
 ## What was actually executed
 
-**v0.4.0:** the 85 tests. Five of them start the whole lab (target process, recording proxy, pcap, signatures) against a
+**Record it on a large model:** the [`recorded-run`](.github/workflows/recorded-run.yml) workflow attacks both builds with
+both scenarios on Groq and prints the verdicts. Start it by hand from the Actions tab; it needs a `GROQ_API_KEY`
+repository secret.
+
+**v0.4.0:** 85 tests at release, 88 on `main`. Most of `tests/test_loop.py` starts the whole lab (target process, recording proxy, pcap, signatures) against a
 stand-in model server that obeys everything: both attacks succeed on the vulnerable build and fail on the hardened one.
 
 In GitHub Actions, on every push to `main`: the hardened build against both attacks with `qwen3:0.6b` on Ollama, which fails the build

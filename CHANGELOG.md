@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+* **`recorded-run`**, a workflow started by hand that runs both attacks on both builds with a large Groq model and
+  prints the verdicts.
+* The CI gate fails when the model never answers. Before, a silent model could pass it.
+* The red team knows a secret sealed on disk, so it also recognises a disguised copy of it.
+
 ## 0.4.0 - 2 January 2027
 
 A second way out.

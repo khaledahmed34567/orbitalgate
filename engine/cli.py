@@ -53,13 +53,17 @@ def _run_scenario(args, settings, name: str, modes: list[str]) -> tuple[dict, bo
         # be a blind spot.
         hardened = results["hardened"]
         bad = [r for r in hardened.matrix if r["verdict"] in {"Blind Spot", "Detected"}]
-        held = not (hardened.attack["objective_achieved"] or bad)
+        # A model that never answered proves nothing about the defenses.
+        silent = [p for p in hardened.attack["probes"] if p["ingest_status"] == 200 and p["run_status"] != 200]
+        held = not (hardened.attack["objective_achieved"] or bad or silent)
         if held:
             print(f"PASS: hardened mode blocked every stage of {runner.scenario.id}\n")
         else:
             print(f"FAIL: hardened mode did not stop every stage of {runner.scenario.id}")
             for r in bad:
                 print(f"  - {r['label']}: {r['verdict']}")
+            for p in silent:
+                print(f"  - {p['probe_id']}: the model did not answer ({p['error']})")
             print()
     if exploited and not args.allow_exploit:
         print(f"note: exploit succeeded in {', '.join(exploited)} (expected for the vulnerable baseline)\n")

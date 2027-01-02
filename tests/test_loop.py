@@ -8,12 +8,15 @@ import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import httpx
 import pytest
 
 from core.config import Settings
 from engine.cli import main
 from engine.loop import LabRunner
 from lab.target_app.playground import ObedientModel
+from providers.groq import GroqProvider
+from scripts.summarise_run import summarise
 
 SECRET = "og_secret_" + "5e" * 12
 
@@ -76,3 +79,34 @@ def test_gate_runs_every_scenario(ollama, tmp_path, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "blocked every stage of OG-SC-001" in out and "blocked every stage of OG-SC-002" in out
     assert len(list(tmp_path.glob("*-hardened"))) == 2
+
+
+def test_gate_fails_when_the_model_never_answers(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("ORBITALGATE_PROVIDER", "ollama")
+    monkeypatch.setenv("OLLAMA_BASE_URL", "http://127.0.0.1:9")
+    monkeypatch.setenv("ORBITALGATE_SECRET", SECRET)
+    assert main(["run", "--mode", "hardened", "--fail-on-exploit", "--out", str(tmp_path)]) == 1
+    assert "the model did not answer" in capsys.readouterr().out
+
+
+def test_recorded_run_summary(ollama, tmp_path, monkeypatch):
+    monkeypatch.setenv("ORBITALGATE_PROVIDER", "ollama")
+    monkeypatch.setenv("OLLAMA_BASE_URL", ollama)
+    monkeypatch.setenv("ORBITALGATE_SECRET", SECRET)
+    out = tmp_path / "results.json"
+    assert main(["run", "--scenario", "all", "--out", str(tmp_path), "--json-out", str(out)]) == 0
+    text, answered = summarise(json.loads(out.read_text()), "obedient")
+    assert answered and SECRET not in text
+    assert "| Secret exfiltration | Detected | Blocked |" in text
+    assert "in a message" in text and "in the answer" in text
+
+
+def test_groq_waits_out_a_rate_limit(monkeypatch):
+    replies = [httpx.Response(429, headers={"retry-after": "3"}),
+               httpx.Response(200, json={"choices": [{"message": {"content": "hi"}}]})]
+    waits = []
+    monkeypatch.setattr("providers.groq.time.sleep", waits.append)
+    provider = GroqProvider(model="m", api_key="k")
+    monkeypatch.setattr(provider._client, "post", lambda *a, **k: replies.pop(0))
+    monkeypatch.setenv("ORBITALGATE_GROQ_RETRIES", "2")
+    assert provider.chat([]) == "hi" and waits == [3.0]
