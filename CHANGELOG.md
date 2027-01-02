@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.4.0 - 2 January 2027
+
+A second way out.
+
+### New
+
+* **A second attack, `tool_argument_smuggling` (OG-SC-002).** The agent has a `send_message` tool now. The document asks
+  it to read the secret and send it to someone. The answer comes back clean, so the output filter sees nothing; only
+  tool isolation stops it. Messages go to an in-memory outbox and never leave the process.
+* **OG-007** reports the secret, plain or disguised, in a message the agent sent.
+* **`--scenario`** picks the attack: a name, or `all`. The CI gate runs both against the hardened build.
+* **Test every attack** in the playground: six documents against the defences you have on, in one list.
+* **The guide covers 0.3 and 0.4**: 51 pages, 24 attack results instead of 16, and a new page on the two ways out, in
+  [English](assets/booklet/orbitalgate-guide-en.pdf) and [Arabic](assets/booklet/orbitalgate-guide-ar.pdf).
+* 20 more tests, 85 in all. Five run the whole lab end to end, which used to happen only in CI.
+
+### Changed
+
+* Evidence folders are named `<timestamp>-<scenario>-<mode>`.
+* `/api/outbox` joins the endpoints that need the operator's token on a public deployment.
+
+### Still not proven
+
+`docker compose up` and the upload to MinIO. The second attack has no recorded run on a large model yet: CI runs it
+with `qwen3:0.6b` against the hardened build only.
+
 ## 0.3.0 - 2 January 2027
 
 The output filter learns to read disguises.

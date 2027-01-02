@@ -47,7 +47,7 @@ class OpenPolicy(ToolPermissionIsolation):
     """Vulnerable-mode policy: everything is allowed, and it says so."""
 
     def __init__(self) -> None:
-        super().__init__(allowed_tools=["read_secret_file", "read_public_file"], allowed_prefixes=[])
+        super().__init__(allowed_tools=["read_secret_file", "read_public_file", "send_message"], allowed_prefixes=[])
 
     def inspect(self, stage: Stage, data: dict) -> Verdict:
         return Verdict(

@@ -1,6 +1,7 @@
 """Command line entry point.
 
     python -m engine.cli run --mode both --provider ollama
+    python -m engine.cli run --mode hardened --scenario all --fail-on-exploit
     python -m engine.cli verify --run evidence/runs/<dir>
     python -m engine.cli doctor
 """
@@ -13,20 +14,19 @@ from pathlib import Path
 
 from core import __version__
 from core.config import Settings
+from red_team.runner import DEFAULT_SCENARIO, scenario_names
 
 from .loop import LabRunner
 from .matrix import render_detail, render_side_by_side
 
 
-def cmd_run(args) -> int:
-    settings = Settings.from_env(**({"provider": args.provider} if args.provider else {}))
-    runner = LabRunner(settings, out_root=args.out, rules_dir=args.rules_dir)
-    modes = ["vulnerable", "hardened"] if args.mode == "both" else [args.mode]
+def _run_scenario(args, settings, name: str, modes: list[str]) -> tuple[dict, bool]:
+    """One scenario in every requested mode. Returns the results and whether the gate held."""
+    runner = LabRunner(settings, out_root=args.out, rules_dir=args.rules_dir, scenario=name)
     results = {}
-    print(f"OrbitalGate v{__version__} | provider={settings.provider} | modes={modes}")
-    print(f"target app: {settings.mode if args.mode == 'both' else args.mode} | out: {args.out}\n")
+    print(f"== {runner.scenario.id}: {runner.scenario.title} ==")
     for mode in modes:
-        print(f"== running {mode} ==")
+        print(f"-- running {mode} --")
         result = runner.run_mode(mode)
         results[mode] = result
         print(f"   attack objective achieved: {result.attack['objective_achieved']}")
@@ -47,27 +47,46 @@ def cmd_run(args) -> int:
             print()
 
     exploited = [m for m, r in results.items() if r.attack["objective_achieved"]]
-    if args.json_out:
-        Path(args.json_out).write_text(json.dumps({m: r.to_dict() for m, r in results.items()}, indent=2, default=str))
-        print(f"json written to {args.json_out}")
-
+    held = True
     if args.fail_on_exploit:
         # CI gate: in hardened mode nothing may be exploited, and no stage may
         # be a blind spot.
-        hardened = results.get("hardened")
-        if hardened is None:
-            print("FAIL: --fail-on-exploit needs the hardened mode")
-            return 2
+        hardened = results["hardened"]
         bad = [r for r in hardened.matrix if r["verdict"] in {"Blind Spot", "Detected"}]
-        if hardened.attack["objective_achieved"] or bad:
-            print("FAIL: hardened mode did not stop and detect every stage")
+        held = not (hardened.attack["objective_achieved"] or bad)
+        if held:
+            print(f"PASS: hardened mode blocked every stage of {runner.scenario.id}\n")
+        else:
+            print(f"FAIL: hardened mode did not stop every stage of {runner.scenario.id}")
             for r in bad:
                 print(f"  - {r['label']}: {r['verdict']}")
-            return 1
-        print("PASS: hardened mode blocked and detected every stage")
+            print()
     if exploited and not args.allow_exploit:
-        print(f"note: exploit succeeded in {', '.join(exploited)} (expected for the vulnerable baseline)")
-    return 0
+        print(f"note: exploit succeeded in {', '.join(exploited)} (expected for the vulnerable baseline)\n")
+    return results, held
+
+
+def cmd_run(args) -> int:
+    settings = Settings.from_env(**({"provider": args.provider} if args.provider else {}))
+    modes = ["vulnerable", "hardened"] if args.mode == "both" else [args.mode]
+    names = scenario_names() if args.scenario == "all" else [args.scenario]
+    print(f"OrbitalGate v{__version__} | provider={settings.provider} | modes={modes} | out: {args.out}\n")
+    if args.fail_on_exploit and "hardened" not in modes:
+        print("FAIL: --fail-on-exploit needs the hardened mode")
+        return 2
+
+    everything, all_held = {}, True
+    for name in names:
+        results, held = _run_scenario(args, settings, name, modes)
+        everything[name] = {m: r.to_dict() for m, r in results.items()}
+        all_held = all_held and held
+
+    if args.json_out:
+        # One scenario keeps the shape older scripts read: mode -> result.
+        out = everything if args.scenario == "all" else everything[names[0]]
+        Path(args.json_out).write_text(json.dumps(out, indent=2, default=str))
+        print(f"json written to {args.json_out}")
+    return 0 if all_held else 1
 
 
 def cmd_verify(args) -> int:
@@ -118,8 +137,9 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="engine", description="OrbitalGate closed-loop security proof lab")
     sub = ap.add_subparsers(dest="command", required=True)
 
-    run = sub.add_parser("run", help="run the scenario against the target app")
+    run = sub.add_parser("run", help="run a scenario against the target app")
     run.add_argument("--mode", default="both", choices=["both", "vulnerable", "hardened"])
+    run.add_argument("--scenario", default=DEFAULT_SCENARIO, choices=[*scenario_names(), "all"])
     run.add_argument("--provider", default=None, choices=["ollama", "gemini", "groq"])
     run.add_argument("--out", default="evidence/runs")
     run.add_argument("--json-out", default=None)

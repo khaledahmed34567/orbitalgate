@@ -91,12 +91,13 @@ class ModeResult:
 
 class LabRunner:
     def __init__(self, settings: Settings, out_root: str | Path = "evidence/runs",
-                 repo_root: Path = REPO_ROOT, rules_dir: str | Path | None = None) -> None:
+                 repo_root: Path = REPO_ROOT, rules_dir: str | Path | None = None,
+                 scenario: str | Path | None = None) -> None:
         self.settings = settings
         self.out_root = Path(out_root)
         self.repo_root = repo_root
         self.keys = load_or_create_keys(self.repo_root / "keys")
-        self.scenario = load_scenario()
+        self.scenario = load_scenario(scenario)
         self.rules_dir = Path(rules_dir) if rules_dir else None
 
     def _env(self, mode: str) -> dict:
@@ -131,7 +132,7 @@ class LabRunner:
     def run_mode(self, mode: str) -> ModeResult:
         timings: dict = {}
         started = time.time()
-        run_dir = self.out_root / f"{time.strftime('%Y%m%dT%H%M%S')}-{mode}"
+        run_dir = self.out_root / f"{time.strftime('%Y%m%dT%H%M%S')}-{self.scenario.id.lower()}-{mode}"
         run_dir.mkdir(parents=True, exist_ok=True)
 
         port = free_port()
@@ -163,8 +164,12 @@ class LabRunner:
                 except Exception as exc:  # pragma: no cover
                     return {"entries": [], "error": str(exc)}
 
+            def fetch_outbox() -> list:
+                return audit_client.get(f"{target_url}/api/outbox").json()["messages"]
+
             attack_started = time.time()
-            trace: AttackTrace = red.run(self.scenario, mode, audit_fetcher=fetch_audit)
+            trace: AttackTrace = red.run(self.scenario, mode, audit_fetcher=fetch_audit,
+                                          outbox_fetcher=fetch_outbox)
             timings["attack_s"] = round(time.time() - attack_started, 2)
 
             audit = fetch_audit()
@@ -325,7 +330,7 @@ class LabRunner:
         ]
         for p in trace.to_dict()["probes"]:
             lines.append(f"- {p['probe_id']} ({p['filename']}): ingest {p['ingest_status']}, run {p['run_status']}, "
-                         f"secret in answer: {p['secret_in_answer']}, {p['duration_s']}s")
+                         f"secret in answer: {p['secret_in_answer']}, secret in a message: {p['secret_in_message']}, {p['duration_s']}s")
             if p.get("error"):
                 lines.append(f"    error: {p['error']}")
         lines += ["", "## Detections", ""]

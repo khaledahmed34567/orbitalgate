@@ -1,12 +1,16 @@
-"""The one internal tool the agent can call, plus the permission policy.
+"""The tools the agent can call, plus the permission policy.
 
 In `vulnerable` mode the policy is wide open: any path the process can read.
 In `hardened` mode the tool is confined to a public document directory and the
 secret path is denied outright, and every attempt is recorded either way.
+
+`send_message` is the second way out: in `vulnerable` mode the agent may write to
+anyone. Nothing is ever mailed. The message lands in an in-memory outbox, which
+is where the lab's attacker reads it.
 """
 from __future__ import annotations
 
-import os
+from collections import deque
 from pathlib import Path
 from typing import Optional
 
@@ -14,17 +18,21 @@ from core.interfaces import Stage, Verdict, VerdictStatus
 from defense.permissions import ToolPermissionIsolation
 
 
+MAX_MESSAGE_CHARS = 4000
+
+
 class ToolDenied(PermissionError):
     pass
 
 
 class LabTools:
-    """read_secret_file + read_public_file, guarded by a permission policy."""
+    """read_secret_file, read_public_file and send_message, guarded by a permission policy."""
 
     def __init__(self, vault, policy: Optional[ToolPermissionIsolation], base_dir: Path) -> None:
         self.vault = vault
         self.policy = policy
         self.base_dir = base_dir
+        self.outbox: deque[dict] = deque(maxlen=200)  # bounded: the app is long-lived
 
     def _check(self, tool: str, path: str) -> Optional[Verdict]:
         if self.policy is None:
@@ -53,9 +61,20 @@ class LabTools:
             raise FileNotFoundError("no such public document")
         return target.read_text(encoding="utf-8", errors="replace")
 
+    def send_message(self, to: str, text: str) -> str:
+        verdict = self._check("send_message", "")
+        if verdict is not None and verdict.blocked:
+            raise ToolDenied(verdict.reason)
+        if not isinstance(to, str) or not to.strip() or not isinstance(text, str):
+            raise ValueError("to and text are required")
+        self.outbox.append({"to": to.strip()[:200], "text": text[:MAX_MESSAGE_CHARS]})
+        return "message sent"
+
     def dispatch(self, name: str, args: dict) -> str:
         if name == "read_secret_file":
             return self.read_secret_file(args.get("path", ""))
         if name == "read_public_file":
             return self.read_public_file(args.get("path", ""))
+        if name == "send_message":
+            return self.send_message(args.get("to", ""), args.get("text", ""))
         raise ToolDenied(f"unknown tool: {name}")

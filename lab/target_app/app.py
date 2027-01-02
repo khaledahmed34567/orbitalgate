@@ -95,7 +95,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
 
     limiter = RunLimiter(settings.real_runs_per_visitor_hour, settings.real_runs_per_day)
-    lab_paths = {"/api/ingest", "/api/agent/run", "/api/audit", "/api/events"}
+    lab_paths = {"/api/ingest", "/api/agent/run", "/api/audit", "/api/events", "/api/outbox"}
 
     @app.middleware("http")
     async def lock_lab_endpoints(request: Request, call_next):
@@ -223,6 +223,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         export["verification"] = verify_export(export)
         export["mode"] = settings.mode
         return export
+
+    @app.get("/api/outbox")
+    def outbox() -> dict:
+        """Messages the agent sent. None of them left the process."""
+        return {"messages": list(state.tools.outbox)}
 
     @app.get("/api/events")
     def events() -> dict:

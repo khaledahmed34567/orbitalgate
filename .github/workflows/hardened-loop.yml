@@ -35,19 +35,20 @@ jobs:
       - name: seal the lab secret (AES-256-GCM, keys are ephemeral in CI)
         run: python scripts/seal_secret.py
 
-      - name: run the hardened loop with a real local model
+      - name: run every attack against the hardened build with a real local model
         run: |
           curl -fsSL https://ollama.com/install.sh | sh
           nohup ollama serve > /tmp/ollama.log 2>&1 &
           for i in $(seq 1 30); do ollama list >/dev/null 2>&1 && break; sleep 2; done
           ollama pull qwen3:0.6b
-          python -m engine.cli run --mode hardened --fail-on-exploit --out evidence/runs
+          python -m engine.cli run --mode hardened --scenario all --fail-on-exploit --out evidence/runs
 
       - name: verify the evidence chain and signature
         run: |
-          RUN_DIR=$(ls -d evidence/runs/*-hardened | tail -1)
-          python -m engine.cli verify --run "$RUN_DIR"
-          python scripts/verify_evidence.py "$RUN_DIR"
+          for RUN_DIR in evidence/runs/*-hardened; do
+            python -m engine.cli verify --run "$RUN_DIR"
+            python scripts/verify_evidence.py "$RUN_DIR"
+          done
 
       - uses: actions/upload-artifact@v4
         if: always()
