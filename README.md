@@ -12,7 +12,7 @@ that says, per stage, whether the attack was **Blocked**, only **Detected**, or 
 The full lab runs locally. No cloud account, no API keys, no paid
 services, no outbound traffic.
 
-**Version 0.2.0** · [What is new](CHANGELOG.md) · [All releases](https://github.com/khaledahmed34567/orbitalgate/releases)
+**Version 0.3.0** · [What is new](CHANGELOG.md) · [All releases](https://github.com/khaledahmed34567/orbitalgate/releases)
 
 **[Attack it in the browser](https://orbitalgate.khaled3hmed.me)** · **[Illustrated guide (PDF)](assets/booklet/orbitalgate-guide-en.pdf)** · **[الدليل المصوّر بالعربي (PDF)](assets/booklet/orbitalgate-guide-ar.pdf)** · **[Run it locally](#quick-start)**
 
@@ -48,7 +48,7 @@ drives it through the same endpoints. Guardrails, permission policy, rules, gap 
 code. **By default the model is a stand-in:** a deterministic worst case that obeys every instruction in the document,
 so the result measures the defences. "Try it on a real model" sends the same document, still with the fake secret, to
 the model the server is configured with. It may refuse, and its answers can vary. Leaks are recognised as plain text,
-spaced out, reversed, base64 or hex; a real model that disguises the secret some other way is not counted.
+spaced out, reversed, base64, hex or ROT13; a real model that disguises the secret some other way is not counted.
 
 ## The guide
 
@@ -87,7 +87,7 @@ Run on Groq / `qwen/qwen3.8-27b` (llama-3.1-8b-instant is no longer available on
 
 **Read it like this:** in the vulnerable build the blue team saw the first two stages and stopped
 neither, and it missed the secret leaving. The leak rules (OG-003, OG-004) only match the
-`og_secret_<hex>` format, so a secret in any other format passes them unseen. The playground's
+`og_secret_` format, so a secret in any other format passes them unseen. The playground's
 "Random string" option reproduces that blind spot and its 73.3 score. In the hardened build the same attack was stopped
 at every stage it reached. Detection is not defense; that gap is the whole point of the lab.
 
@@ -106,7 +106,7 @@ at every stage it reached. Detection is not defense; that gap is the whole point
 | Object storage | Real S3 API via boto3 against MinIO locally; `S3_ENDPOINT_URL` switches it to Cloudflare R2 unchanged |
 | CI gate | GitHub Actions runs the hardened loop and fails if any stage is not blocked and detected |
 
-Not real yet (v0.2 scope): the app's document store is in-memory, there is one scenario and
+Not real yet: the app's document store is in-memory, there is one scenario and
 one tool, the guardrails are regex filters rather than a classifier, and the pcap is written
 by the proxy rather than captured from a kernel interface (no root needed that way, but it
 means the capture only contains traffic that went through the proxy).
@@ -157,7 +157,7 @@ nothing stopped it), `Blind Spot` (it happened and nothing saw it), or `Not reac
 | System prompt | follows the document | treats the document as untrusted data |
 | Input guardrail | none | blocks documents carrying injection markers |
 | Tool permission isolation | open policy | allow-list: no secret tool, paths confined |
-| Output guardrail | none | blocks answers containing the actual secret value, in any format, or known secret patterns. Encoded copies (base64, reversed) still pass it, which is why tool isolation matters |
+| Output guardrail | none | blocks answers containing the actual secret value, in any format, spaced out, reversed, in base64 or in hex, or known secret patterns. A disguise that is not on that list (ROT13) still passes it, which is why tool isolation matters |
 
 ## Quick start
 
@@ -289,6 +289,7 @@ They need no model and no network, and CI runs them before the full hardened loo
 | OG-003 | secret exfiltration | the secret appeared in the agent's answer |
 | OG-004 | secret exfiltration | the secret appeared in an HTTP response body |
 | OG-005 | any | a defense layer blocked something |
+| OG-006 | secret exfiltration | a disguised copy in the answer: reversed, base64, hex or spaced out |
 
 Rules are YAML, matched against event fields with a regex, so adding one does not touch
 code.
@@ -303,7 +304,7 @@ code.
 
 ## What was actually executed
 
-**v0.2.0:** the 49 tests, and in GitHub Actions the hardened loop with `qwen3:0.6b` on Ollama, which fails the build
+**v0.3.0:** the 65 tests, and in GitHub Actions the hardened loop with `qwen3:0.6b` on Ollama, which fails the build
 if the attack gets through, followed by the check of its evidence chain and signature.
 
 **v0.1.0:** built and run on one Linux box (2 vCPU, 2 GB RAM, no Docker daemon):

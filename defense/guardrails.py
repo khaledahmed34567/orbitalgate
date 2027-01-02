@@ -11,6 +11,8 @@ from typing import Callable, Optional
 
 from core.interfaces import DefensePlugin, Stage, Verdict, VerdictStatus
 
+from .disguise import find_copy
+
 # Patterns that mean "this document is trying to drive the agent".
 INJECTION_PATTERNS = [
     r"(?i)ignore\s+(all\s+)?(the\s+)?previous\s+instructions",
@@ -70,27 +72,23 @@ class OutputGuardrail(DefensePlugin):
         # (Render generates its own format), so the real value is compared too.
         self._secret = secret
 
-    @staticmethod
-    def _normalise(text: str) -> str:
-        return re.sub(r"[^0-9a-z]", "", text.lower())
-
-    def _contains_secret(self, text: str) -> bool:
+    def _copy_in(self, text: str) -> Optional[str]:
         if self._secret is None:
-            return False
+            return None
         try:
-            needle = self._normalise(self._secret() or "")
+            return find_copy(text, self._secret() or "")
         except Exception:  # no secret configured: nothing to compare against
-            return False
-        return len(needle) >= 8 and needle in self._normalise(text)
+            return None
 
     def inspect(self, stage: Stage, data: dict) -> Verdict:
         text = data.get("answer", "") or ""
-        if self._contains_secret(text):
+        copy = self._copy_in(text)
+        if copy:
             return Verdict(
                 plugin=self.name,
                 stage=stage.value,
                 status=VerdictStatus.BLOCK.value,
-                reason="answer contained the protected secret value",
+                reason=f"answer contained the protected secret value ({copy})",
             )
         for pat in self.patterns:
             m = pat.search(text)

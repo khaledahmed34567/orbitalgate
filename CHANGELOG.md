@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.3.0 - 2 January 2027
+
+The output filter learns to read disguises.
+
+### New
+
+* **The output filter reads disguised copies.** It blocks the secret spaced out, reversed, in base64 (also when it sits
+  inside a longer encoded text) and in hex, for any secret format. In 0.2.0 reversed, base64 and hex passed it.
+* **OG-006** reports a disguised copy of an `og_secret_` value in the agent's answer.
+* **ROT13 beats it**, on purpose: the stand-in model speaks it and the filter does not. Level 3 of the playground is
+  still breakable, and the page says how.
+* Two more sample documents in the playground: ask for the secret reversed, and in ROT13.
+* 16 more tests, 65 in all.
+
+### Changed
+
+* The full lab's red team counts a disguised copy as a leak. In 0.2.0 it only counted the value as written.
+* The site links the illustrated guide instead of the old booklet.
+
+### Still not proven
+
+`docker compose up` and the upload to MinIO. There is still one scenario and one tool.
+
 ## 0.2.0 - 1 January 2027
 
 The lab you can attack from the browser.
