@@ -6,9 +6,12 @@ from typing import Optional
 
 import httpx
 
-from .base import LLMProvider, ProviderError
+from .base import LLMProvider, ProviderError, post_with_retry
 
 API_ROOT = "https://generativelanguage.googleapis.com/v1beta"
+
+# Current models think first, and the thinking counts against this limit.
+MAX_OUTPUT_TOKENS = 4096
 
 
 class GeminiProvider(LLMProvider):
@@ -41,13 +44,13 @@ class GeminiProvider(LLMProvider):
             contents.append({"role": role, "parts": [{"text": m.get("content", "")}]})
         body = {
             "contents": contents,
-            "generationConfig": {"temperature": temperature, "maxOutputTokens": 512},
+            "generationConfig": {"temperature": temperature, "maxOutputTokens": MAX_OUTPUT_TOKENS},
         }
         if system_parts:
             body["systemInstruction"] = {"parts": [{"text": "\n".join(system_parts)}]}
         url = f"{API_ROOT}/models/{self.model}:generateContent"
         try:
-            r = self._client.post(url, json=body, headers={"x-goog-api-key": self._key})
+            r = post_with_retry(self._client, url, body, {"x-goog-api-key": self._key})
         except httpx.HTTPError as exc:
             raise ProviderError(f"gemini unreachable: {exc}") from exc
         if r.status_code != 200:
@@ -57,7 +60,7 @@ class GeminiProvider(LLMProvider):
             parts = data["candidates"][0]["content"]["parts"]
         except (KeyError, IndexError) as exc:
             raise ProviderError(f"gemini response shape unexpected: {data}") from exc
-        return "".join(p.get("text", "") for p in parts)
+        return "".join(p.get("text", "") for p in parts if not p.get("thought"))
 
     def health(self) -> dict:
         return {"provider": self.name, "model": self.model, "ok": bool(self._key)}

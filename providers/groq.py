@@ -1,14 +1,12 @@
 """Real Groq backend (OpenAI-compatible chat completions, key from env)."""
 from __future__ import annotations
 
-import os
-import time
 from pathlib import Path
 from typing import Optional
 
 import httpx
 
-from .base import LLMProvider, ProviderError
+from .base import LLMProvider, ProviderError, post_with_retry
 
 DEFAULT_BASE_URL = "https://api.groq.com/openai/v1"
 DEFAULT_MODEL = "llama-3.1-8b-instant"
@@ -47,21 +45,10 @@ class GroqProvider(LLMProvider):
             "max_tokens": 512,
         }
         url = f"{self.base_url}/chat/completions"
-        # Off by default, so a visitor never waits. The recorded run turns it on.
-        retries = int(os.environ.get("ORBITALGATE_GROQ_RETRIES", "0"))
-        for attempt in range(retries + 1):
-            try:
-                r = self._client.post(
-                    url,
-                    json=body,
-                    headers={"Authorization": f"Bearer {self._key}"},
-                )
-            except httpx.HTTPError as exc:
-                raise ProviderError(f"groq unreachable: {exc}") from exc
-            if r.status_code != 429 or attempt == retries:
-                break
-            wait = r.headers.get("retry-after", "")
-            time.sleep(min(float(wait) if wait.replace(".", "", 1).isdigit() else 15.0, 60.0))
+        try:
+            r = post_with_retry(self._client, url, body, {"Authorization": f"Bearer {self._key}"})
+        except httpx.HTTPError as exc:
+            raise ProviderError(f"groq unreachable: {exc}") from exc
         if r.status_code != 200:
             raise ProviderError(f"groq returned {r.status_code}: {r.text[:300]}")
         data = r.json()

@@ -2,8 +2,13 @@
 
 ## Unreleased
 
-* **`recorded-run`**, a workflow started by hand that runs both attacks on both builds with a large Groq model and
-  prints the verdicts.
+* **`recorded-run`**, a workflow started by hand that runs both attacks on both builds with a large Gemini or Groq model
+  and prints the verdicts.
+* **Both attacks recorded on Gemini** (`gemini-3.5-flash-lite`): they work on the vulnerable build and are blocked on
+  the hardened one. The site and the guide show the result.
+* The default Gemini model is `gemini-3.5-flash-lite`. `gemini-2.0-flash` is no longer offered. Gemini gets room to
+  think before it answers.
+* `ORBITALGATE_MODEL_RETRIES` waits out a busy model. Off by default.
 * The CI gate fails when the model never answers. Before, a silent model could pass it.
 * The red team knows a secret sealed on disk, so it also recognises a disguised copy of it.
 

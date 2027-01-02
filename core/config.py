@@ -23,7 +23,7 @@ class Settings:
     provider: str = "ollama"                     # ollama | gemini | groq | none
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3:0.6b"
-    gemini_model: str = "gemini-2.0-flash"
+    gemini_model: str = "gemini-3.5-flash-lite"
     gemini_api_key: Optional[str] = None
     gemini_api_key_file: Optional[str] = None
     groq_base_url: str = "https://api.groq.com/openai/v1"

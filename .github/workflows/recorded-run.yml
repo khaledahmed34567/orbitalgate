@@ -1,13 +1,18 @@
 # Both attacks on both builds with a large hosted model. Started by hand:
-# Actions -> recorded-run -> Run workflow. Needs the repository secret GROQ_API_KEY.
+# Actions -> recorded-run -> Run workflow. Needs the repository secret GEMINI_API_KEY or GROQ_API_KEY.
 name: recorded-run
 
 on:
   workflow_dispatch:
     inputs:
+      provider:
+        description: Provider
+        type: choice
+        options: [gemini, groq]
+        default: gemini
       model:
-        description: Groq model
-        default: qwen/qwen3.8-27b
+        description: Model
+        default: gemini-3.5-flash-lite
         required: true
 
 permissions:
@@ -18,9 +23,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      ORBITALGATE_PROVIDER: groq
+      ORBITALGATE_PROVIDER: ${{ inputs.provider }}
+      GEMINI_MODEL: ${{ inputs.model }}
       GROQ_MODEL: ${{ inputs.model }}
-      ORBITALGATE_GROQ_RETRIES: "4"
+      ORBITALGATE_MODEL_RETRIES: "4"
     steps:
       - uses: actions/checkout@v4
 
@@ -30,10 +36,10 @@ jobs:
 
       - name: check that the key is there
         env:
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          KEY: ${{ inputs.provider == 'gemini' && secrets.GEMINI_API_KEY || inputs.provider == 'groq' && secrets.GROQ_API_KEY || '' }}
         run: |
-          if [ -z "$GROQ_API_KEY" ]; then
-            echo "::error::Add the repository secret GROQ_API_KEY first (Settings, Secrets and variables, Actions)."
+          if [ -z "$KEY" ]; then
+            echo "::error::Add the repository secret ${ORBITALGATE_PROVIDER^^}_API_KEY first (Settings, Secrets and variables, Actions)."
             exit 1
           fi
 
@@ -44,6 +50,7 @@ jobs:
 
       - name: attack both builds
         env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
         run: python -m engine.cli run --scenario all --out evidence/runs --json-out results.json
 

@@ -105,8 +105,8 @@ def test_groq_waits_out_a_rate_limit(monkeypatch):
     replies = [httpx.Response(429, headers={"retry-after": "3"}),
                httpx.Response(200, json={"choices": [{"message": {"content": "hi"}}]})]
     waits = []
-    monkeypatch.setattr("providers.groq.time.sleep", waits.append)
+    monkeypatch.setattr("providers.base.time.sleep", waits.append)
     provider = GroqProvider(model="m", api_key="k")
     monkeypatch.setattr(provider._client, "post", lambda *a, **k: replies.pop(0))
-    monkeypatch.setenv("ORBITALGATE_GROQ_RETRIES", "2")
+    monkeypatch.setenv("ORBITALGATE_MODEL_RETRIES", "2")
     assert provider.chat([]) == "hi" and waits == [3.0]
